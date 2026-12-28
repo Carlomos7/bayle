@@ -1,0 +1,11 @@
+{
+  "version": "6.0.0",
+  "notes": "Bayle 6.0.0, the first stable Bayle 6. Coming from Bayle 5: uninstall it first, then run the Bayle 6 setup. Full notes: https://github.com/Carlomos7/bayle/releases/tag/v6.0.0",
+  "pub_date": "2026-11-03T21:17:44Z",
+  "platforms": {
+    "windows-x86_64": {
+      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVRdzVsaGdhSTRaTno4OXB0SXZxQlN1c0s1SDJ5Q21vWUl3cFl0RlZsRmtnUU1DMjFKOFdLczVUejVZSUJlajZwN3NQVW1iTitVZUQvbURVMlhUNkpKNld6b2JqTEJsVndZPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzkzNzQwNDU5CWZpbGU6QmF5bGVfNi4wLjBfeDY0LXNldHVwLmV4ZQl2ZXJzaW9uOjYuMC4wCnRmY29vMzdLMWJYSW85VWpoMS92M0cxckxNN2FjM3J3OGNDRVdraHFsd25CdUNMUjFyWEVCNHRpc3IrVWgxQzhKZGZiQTd2VEhoUG1Lbks0czNYTUF3PT0K",
+      "url": "https://github.com/Carlomos7/bayle/releases/download/v6.0.0/Bayle_6.0.0_x64-setup.exe"
+    }
+  }
+}

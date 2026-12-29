@@ -5,6 +5,8 @@ import { useAction, useConfigContents, useConfigFiles, useGameFolder, useCurrent
 import { useSearchRequest } from '@/app/nav';
 import { toast } from '@/state/toasts';
 import { EmptyState, Notice, Page, PageHeader } from '@/components/bayle/layout';
+import { OverhaulTag, Tag } from '@/components/bayle/badge';
+import { ModThumb } from '@/components/bayle/mod-thumb';
 import { Dialog } from '@/components/bayle/overlay';
 import { Button, LinkButton } from '@/components/ui/button';
 import { DropdownMenu, header, item, type MenuEntry } from '@/components/bayle/menu';
@@ -118,6 +120,8 @@ export function ConfigsPage() {
   const open = (f: ConfigFileRef) => { if (f.isSetup) setOverhaul(f.id.replace(/^setup:/, '')); else go({ mod: mod!.id, file: f.id }); };
   const withSettings = mods.filter((m) => m.main.length).length;
   const list = extra ? [extra] : mod?.main ?? [];
+  const total = list.reduce((n, f) => n + (contents.files.get(f.id)?.sections ?? []).reduce((m, s) => m + s.fields.length, 0), 0);
+  const about = [total ? plural(total, 'setting') : '', list.length > 1 ? plural(list.length, 'file') : '', mod?.overhaul ? 'your other mods are merged into it' : ''].filter(Boolean).join(' · ');
   const coop = mod?.main.find((f) => f.coop);
   const onHit = (m: ModEntry, h: Hit) => go({ mod: m.id }, rowId(h.fileId, h.section, h.field.key));
 
@@ -148,8 +152,16 @@ export function ConfigsPage() {
           </aside>
           {mod && (
             <div className="flex min-w-0 flex-col">
-              <div className="mb-3 flex flex-wrap items-center gap-2">
-                <h2 className="m-0 min-w-0 flex-1 truncate font-serif text-heading font-semibold">{mod.name}</h2>
+              <div className="mb-4 flex flex-wrap items-center gap-2">
+                <ModThumb name={mod.name} size={44} dim={mod.off} />
+                <div className="min-w-0 flex-1 pl-1.5">
+                  <div className="flex items-center gap-2">
+                    <h2 className="m-0 min-w-0 truncate font-serif text-title leading-tight font-semibold" title={mod.name}>{mod.name}</h2>
+                    {mod.overhaul && <OverhaulTag />}
+                    {mod.off && <Tag>Off</Tag>}
+                  </div>
+                  <div className="mt-0.5 truncate text-xs text-t3">{extra ? extra.name : about}</div>
+                </div>
                 {extra && mod.main.length > 0 && <Button size="sm" variant="ghost" icon={<ArrowLeft />} onClick={() => go({ mod: mod.id })}>Back to settings</Button>}
                 {coop && !extra && <CoopShare profileId={profile.id} file={coop} blocked={count > 0} />}
                 {mod.more.length > 0 && (

@@ -1,14 +1,15 @@
 import type { ConfigField, ConfigFile, ConfigFileRef, GameTool } from '@/api';
 
 /** One mod on Mod Configs: the files with its settings, and the rest (readmes, internal files, its recipe). */
-export interface ModEntry { id: string; name: string; off: boolean; main: ConfigFileRef[]; more: ConfigFileRef[] }
+export interface ModEntry { id: string; name: string; off: boolean; /** Installed as an overhaul: it has a recipe. */ overhaul: boolean; main: ConfigFileRef[]; more: ConfigFileRef[] }
 
 export function modEntries(files: ConfigFileRef[]): ModEntry[] {
   const out = new Map<string, ModEntry>();
   for (const f of files) {
     const id = f.groupId ?? f.modId;
     let e = out.get(id);
-    if (!e) { e = { id, name: f.modName, off: !!f.off, main: [], more: [] }; out.set(id, e); }
+    if (!e) { e = { id, name: f.modName, off: !!f.off, overhaul: false, main: [], more: [] }; out.set(id, e); }
+    if (f.isSetup) e.overhaul = true;
     (f.isSetup || f.extra ? e.more : e.main).push(f);
   }
   return [...out.values()];

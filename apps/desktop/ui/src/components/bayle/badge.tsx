@@ -24,6 +24,11 @@ export function Tag({ tone = 'neutral', className, children }: { tone?: Tone; cl
   );
 }
 
+/** Marks a mod installed as an overhaul: a recipe says what loads and what gets merged. The same words on every page. */
+export function OverhaulTag() {
+  return <span className="inline-flex shrink-0" title="Installed with a recipe: it loads last and your other mods are merged into it"><Tag tone="vio">Overhaul</Tag></span>;
+}
+
 export type StatusTone = 'ok' | 'warn' | 'bad' | 'off' | 'info' | 'accent';
 
 const toneChip: Record<StatusTone, string> = {

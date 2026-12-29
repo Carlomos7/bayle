@@ -6,9 +6,9 @@ to recognise the mod and, optionally, how the launcher can build it itself. It n
 download. Nothing about a
 particular overhaul is in the launcher's code.
 
-The launcher ships no config. To add one, make it with **Set up as an overhaul** on the Mods page, or put a file in the
-`overhauls` folder of the launcher's data folder. A config shown as "your config" is one of these; a config from the
-launcher's own `data/overhauls` folder (none today) would be shown as verified. A file that does not read, or does not fit the format, is left out and the
+The launcher ships a config for Nightreign Movement LITE (`apps/engine/src/bayle/resources/overhauls`), shown as
+verified. To add one, choose **Merge it as an overhaul** when installing a mod, or put a file in the `overhauls` folder
+of the launcher's data folder. A config shown as "your config" is one of these. A file that does not read, or does not fit the format, is left out and the
 others still load. Editors can check a file against `apps/engine/src/bayle/data/schemas/overhaul.schema.json`.
 
 ```toml
@@ -92,6 +92,7 @@ folder. Steps, in order:
 | `do` | What it does |
 |---|---|
 | `copy_tree`, `copy` | Files of the download (`from`) into the output (`to`) as they are. |
+| `copy` with `fill` | The same, with each marker text in the file replaced by the full path of a file or folder of the output: `fill = { "@BANKS@" = "mod/sd" }`. |
 | `config` | A settings file of the player's: kept when it is there, with only the keys a newer default adds; else the default. |
 | `merge` | One file merged by the launcher: the last package before it that ships `file`, then the mod's copy (`patch`), against the game's copy (archives file by file, text entry by entry); with no package shipping it, the mod's copy as it is. |
 | `text` | A text archive: the mod's strings (`texts`, a JSON object of text ID to string, by `each` folder, `*` for the rest) set in its `table` (the table's file name in the binder, any case) of the game's own copy, then merged like `merge`. A file the game's archives lack stops the build (the launcher never falls back to a copy in the download). |
@@ -259,7 +260,8 @@ version = "1.2"                  # the label shown; nothing depends on it
 keep = ["MyMod.ini"]             # settings files the player keeps on updates (new keys added)
 not_merged = []                  # binders to use whole instead of merging (older files; the Files table replaces it)
 files = { "mod/chr/c0000.behbnd.dcx" = "whole", "extras/notes.txt" = "leave" }  # the Files table: only what differs
-natives = [{ file = "MyMod.dll", load_early = false, after_others = true }]  # initializer = "Fn" when needed
+natives = [{ file = "MyMod.dll", load_early = false, after_others = true }]  # initializer = "Fn" when needed;
+                                 # load = false: only copied, another of the mod's DLLs loads it
 skip = ["settings/vanilla"]      # files or folders of the download left out
 [basic.place]                    # a file outside the game folders meant for a game path (merged there)
 "settings/m00.talkesdbnd.dcx" = "script/talk/m00.talkesdbnd.dcx"

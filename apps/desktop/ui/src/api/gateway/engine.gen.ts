@@ -3237,6 +3237,11 @@ export interface components {
             /** Initializer */
             initializer?: string | null;
             /**
+             * Load
+             * @default true
+             */
+            load: boolean;
+            /**
              * Load Early
              * @default false
              */

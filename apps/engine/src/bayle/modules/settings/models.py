@@ -111,7 +111,7 @@ class LauncherSettings(BaseModel):
     offline_skip_confirm: bool = False
 
     play_update_merge: bool = True  # rebuild out-of-date merged mods before Play by itself; off: ask first
-    overhaul_install: bool = False  # the Mods page's Overhaul button: install and remove overhauls itself (preview)
+    overhaul_install: bool = True  # installing a mod offers to merge it as an overhaul
     # Co-op page notices about Seamless Co-op left in the game folder, turned off for good: "<game>|<profile>|<kind>"
     coop_relocate_dismissed: list[str] = Field(default_factory=list)
     # Where profiles live (mods.library): <profiles_root>/<game_folder_pattern>/<name>/ with the folder names below.

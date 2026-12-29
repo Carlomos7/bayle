@@ -550,7 +550,8 @@ def test_the_services_leave_the_undo_records_activity_offers(world, monkeypatch)
     from bayle.adapters.system import logging as run_logging
     from bayle.modules.mods import service
 
-    assert not service.overhaul_preview_on(world.loc)  # the switch is off by default
+    settings_file.save_settings(overhaul_install=False)
+    assert not service.overhaul_preview_on(world.loc)  # switched off
     settings_file.save_settings(overhaul_install=True)
     assert service.overhaul_preview_on(world.loc)
     undos = []
@@ -699,6 +700,7 @@ def test_the_setup_is_offered_with_the_switch_on_even_with_no_shipped_config(wor
     empty.mkdir()
     monkeypatch.setattr(overhaul_recipes, "SHIPPED_DIR", empty)
     assert service.installable_overhauls("eldenring") == []
+    settings_file.save_settings(overhaul_install=False)
     assert not service.overhaul_preview_on(world.loc)  # switch off: hidden
     settings_file.save_settings(overhaul_install=True)
     assert service.overhaul_preview_on(world.loc)

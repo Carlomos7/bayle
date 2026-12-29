@@ -48,20 +48,25 @@ def merge(
                 f"inner files matched by name: {repeats[0]} copy gives two inner files the same ID"
             )
 
-    def key(e: formats.bnd4.Entry) -> str:
-        return f"#{e.id}" if by_id else e.key
+    game_ids = {e.key: e.id for e in van.entries}
 
-    _unique(van, "the game's", by_id)
+    def keys(b: formats.bnd4.Bnd4, whose: str) -> dict[str, formats.bnd4.Entry]:
+        """The archive's inner files by what they are matched by."""
+        if by_id:
+            return {f"#{e.id}": e for e in b.entries}
+        extra = _extras(b, game_ids) if identity == "both" else set()
+        _unique([e for e in b.entries if e.id not in extra], whose)
+        return {f"{e.key}#{e.id}" if e.id in extra else e.key: e for e in b.entries}
+
     ascending = all(a.id < b.id for a, b in zip(van.entries, van.entries[1:], strict=False))
-    vmap = {key(e): e for e in van.entries}
+    vmap = keys(van, "the game's")
     shown = {k: e.key for k, e in vmap.items()}  # how a report names an inner file: the game's name for it
-    order = [key(e) for e in van.entries]
+    order = list(vmap)
     touched: dict[str, list[tuple[str, object]]] = {}
     for label, b in mods:
-        _unique(b, f"{label}'s", by_id)
-        lmap = {key(e): e for e in b.entries}
+        lmap = keys(b, f"{label}'s")
         for k, e in lmap.items():
-            shown.setdefault(k, e.key)
+            shown.setdefault(k, e.key if by_id else k)
             v = vmap.get(k)
             if v is None or v.data != e.data:
                 touched.setdefault(k, []).append((label, e))
@@ -145,8 +150,11 @@ def _pairs(van: formats.bnd4.Bnd4, label: str, b: formats.bnd4.Bnd4, where: str,
     the game's (a known name with another ID, or a known ID under another name), as one warning."""
     names = {e.key: e for e in van.entries}
     ids = {e.id: e for e in van.entries}
+    extra = _extras(b, {k: e.id for k, e in names.items()})
     odd = []
     for e in b.entries:
+        if e.id in extra:
+            continue
         v = names.get(e.key)
         if v is not None and v.id != e.id:
             odd.append(f"{e.key} has ID {e.id}, the game's {v.id}")
@@ -161,13 +169,20 @@ def _pairs(van: formats.bnd4.Bnd4, label: str, b: formats.bnd4.Bnd4, where: str,
         )
 
 
-def _unique(b: formats.bnd4.Bnd4, whose: str, by_id: bool) -> None:
+def _extras(b: formats.bnd4.Bnd4, game_ids: dict[str, int]) -> set[int]:
+    """IDs of a mod's added inner files that repeat the name of one of the game's, which it ships too under the game's
+    ID: an animation archive can add a second a00.tae with an ID of its own."""
+    if _repeats_id(b):
+        return set()
+    whole = {e.key for e in b.entries if game_ids.get(e.key) == e.id}
+    return {e.id for e in b.entries if e.key in whole and e.id != game_ids[e.key]}
+
+
+def _unique(entries: list[formats.bnd4.Entry], whose: str) -> None:
     """Inner files matched by name, case and slashes aside: two that differ only so cannot be told apart, and one
-    would be lost. The game's own archives have none. (Matched by ID, repeats were ruled out before.)"""
-    if by_id:
-        return
+    would be lost. The game's own archives have none."""
     seen: dict[str, str] = {}
-    for e in b.entries:
+    for e in entries:
         other = seen.get(e.key)
         if other is not None:
             raise formats.FormatError(

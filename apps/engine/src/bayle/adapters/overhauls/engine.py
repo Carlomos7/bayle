@@ -304,7 +304,16 @@ def build(
             elif kind == "copy":
                 dest = _in(stage, step["to"])
                 dest.parent.mkdir(parents=True, exist_ok=True)
-                shutil.copy2(_in(setup, step["from"]), dest)
+                src = _in(setup, step["from"])
+                if step.get("fill"):
+                    text = src.read_bytes().decode("utf-8")
+                    for mark, rel in step["fill"].items():
+                        if mark not in text:
+                            raise EngineError(f"{step['from']} has no {mark} to fill in.")
+                        text = text.replace(mark, _in(own, rel).as_posix())  # where the build ends up, not the stage
+                    dest.write_bytes(text.encode("utf-8"))
+                else:
+                    shutil.copy2(src, dest)
                 made.append(dest)
             elif kind == "config":
                 dest = _in(stage, step["to"])

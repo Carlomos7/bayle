@@ -39,7 +39,7 @@ async function engine(ops: Record<string, Handler | JobSpec>) {
 const undo = { type: 'overhaul-install' };
 const setupRow = { file: 'regulation.bin', kind: 'regulation', action: 'merge', choices: ['merge', 'whole', 'leave'], target: '' };
 const choices = {
-  natives: [{ file: 'conv.dll', load_early: false, initializer: null, after_others: true }],
+  natives: [{ file: 'conv.dll', load_early: false, initializer: null, after_others: true, load: true }],
   files: [setupRow, { file: 'settings.ini', kind: 'settings', action: 'copy', choices: ['copy', 'keep', 'place', 'leave'], target: '' }],
   texts: [{ file: 'msg/{each}/item.msgbnd.dcx', table: 'Goods.fmg', tables: ['Goods.fmg'] }],
 };
@@ -66,7 +66,7 @@ describe('overhaul adapter: the profile\'s own setup', () => {
     expect(asked()).toEqual([
       ['mod_configs_overhaul_form', { profile: PROFILE }],
       ['mod_configs_save_setup', { profile: PROFILE, path: 'C:\\lib\\conv.toml', expect: 'abc', form: {
-        natives: [{ file: 'conv.dll', load_early: true, initializer: 'Init', after_others: true }],
+        natives: [{ file: 'conv.dll', load_early: true, initializer: 'Init', after_others: true, load: true }],
         files: { 'regulation.bin': 'merge', 'settings.ini': 'place:cfg/settings.ini' },
         tables: { 'msg/{each}/item.msgbnd.dcx': 'Goods.fmg' },
       } }],
@@ -187,14 +187,18 @@ describe('overhaul adapter: an overhaul download', () => {
     expect(sent.choices.setup.files).toEqual({ 'regulation.bin': 'merge', 'settings.ini': 'leave' });
   });
 
-  it('shows a refusal as a download that does not match, and keeps a mere hint an ordinary install', async () => {
+  it('shows a refusal as a download that does not match, and offers a mere hint both ways', async () => {
     const { api } = await engine({ ...open('matched'), mod_install_preview: () => preview({ refusals: ['Wrong version.'] }) });
     const p = await api.previewInstall({ path: SRC, profileId: PROFILE });
     const s = await api.getSetup(p.setupId!, PROFILE);
     expect(s.recipe).toMatchObject({ check: 'mismatch', differences: ['Wrong version.'] });
 
     const hint = await engine(open('suggested'));
-    expect(await hint.api.previewInstall({ path: SRC, profileId: PROFILE })).toMatchObject({ detectedAs: 'package', warnings: ['This download looks like an overhaul. It installs as an ordinary mod here.'] });
+    expect(await hint.api.previewInstall({ path: SRC, profileId: PROFILE })).toMatchObject({ detectedAs: 'package', setupId: 'install:i1', likelyOverhaul: true, warnings: [] });
+    const plain = await engine(open('plain'));
+    const asPlain = await plain.api.previewInstall({ path: SRC, profileId: PROFILE });
+    expect(asPlain).toMatchObject({ detectedAs: 'package', setupId: 'install:i1' });
+    expect(asPlain.likelyOverhaul).toBeUndefined();
     const off = await engine(open('matched', false));
     expect((await off.api.previewInstall({ path: SRC, profileId: PROFILE })).detectedAs).toBe('package');
   });

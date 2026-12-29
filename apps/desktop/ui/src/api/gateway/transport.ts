@@ -1,3 +1,4 @@
+import type { FileDrop } from '../types';
 import type { AppShellInfo, AppUpdate, EngineStatus, GatewayMessage, Problem, WindowAction } from './protocol';
 
 /**
@@ -21,6 +22,8 @@ export interface DesktopActions {
   windowAction?(action: WindowAction): Promise<void>;
   windowMaximized?(): Promise<boolean>;
   saveSupportLogs?(): Promise<string | null>;
+  /** Files dragged from the desktop over the window. */
+  onFileDrop?(listener: (e: FileDrop) => void): () => void;
 }
 
 /**

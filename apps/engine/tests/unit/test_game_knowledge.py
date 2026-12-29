@@ -3,6 +3,8 @@ binder-kind table says how the game finds an inner file. Synthetic executables o
 
 import struct
 
+import pytest
+
 from bayle.adapters.games import exe as game_exe
 from bayle.adapters.games import knowledge
 
@@ -51,12 +53,14 @@ def test_the_installed_builds_lists_are_used_and_others_say_how_sure_they_are(tm
     assert "unverified build of 1.17.1" in knowledge.exe_lists(exe).caveat
     exe.write_bytes(_pe((2, 9, 0, 0)))
     later = knowledge.exe_lists(exe)
-    assert later.version == "2.7.1.0" and "(2.9.0.0)" in later.caveat and "may be out of date" in later.caveat
+    assert later.version == "2.7.2.0" and "(2.9.0.0)" in later.caveat and "may be out of date" in later.caveat
     assert "could not be read" in knowledge.exe_lists(None).caveat
 
 
-def test_the_shipped_lists_hold_what_the_checks_need():
-    lists = knowledge._exe_lists("eldenring").versions["2.7.1.0"]
+@pytest.mark.parametrize(("version", "game"), [("2.7.1.0", "1.17.1"), ("2.7.2.0", "1.17.2")])
+def test_the_shipped_lists_hold_what_the_checks_need(version, game):
+    lists = knowledge._exe_lists("eldenring").versions[version]
+    assert lists.game == game
     assert len(lists.hks_env_ids) == 200 and len(lists.hks_act_ids) == 94
     assert len(lists.talk_command_ids) == 112 and len(lists.talk_function_ids) == 108
     assert {"env", "isenv", "act", "hkbFireEvent", "pcall", "math"} <= set(lists.hks_natives)

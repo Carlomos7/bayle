@@ -22,6 +22,9 @@ export function DllStep({ draft, onChange }: { draft: Draft; onChange: (d: Draft
       {draft.dlls.map((d, i) => (
         <Card key={d.name} className="px-4 pt-3 pb-1">
           <SectionLabel className="mb-1 font-mono tracking-normal normal-case text-t1">{d.name}</SectionLabel>
+          <Row label="Load it" help="Off for a DLL that another one of the mod's DLLs loads itself.">
+            <Switch checked={d.load !== false} onCheckedChange={(v) => set(i, { load: v })} aria-label={`Load ${d.name}`} />
+          </Row>
           <Row label="Start early" help="Starts before the game sets itself up. me3 load_early.">
             <Switch checked={d.loadEarly} onCheckedChange={(v) => set(i, { loadEarly: v })} aria-label={`${d.name} starts early`} />
           </Row>

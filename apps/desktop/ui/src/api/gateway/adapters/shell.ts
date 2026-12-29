@@ -232,6 +232,7 @@ export function shellApi(gateway: Gateway): Partial<BayleApi> {
       if (!gateway.app?.pickFolder) throw notWired('pickFolder');
       return gateway.app.pickFolder(opts);
     },
+    onFileDrop: (listener) => gateway.app?.onFileDrop?.(listener) ?? (() => {}),
     async openPath(path) {
       if (!gateway.app?.openPath) throw notWired('openPath');
       await gateway.app.openPath(path);

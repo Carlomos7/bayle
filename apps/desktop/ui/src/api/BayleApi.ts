@@ -1,6 +1,6 @@
 import type {
   ActionResult, ActivityEntry, ActivityId, AppInfo, AppStatus, BackendEvent, BuildPlan, BuildReport, ClashResolution, ConfigFile, FileFamily, ManifestDifference, OrderSuggestion, PieceHit, SetupManifest, ConfigFileId, ConfigFileRef,
-  ConfigValue, CopyId, Game, GameId, InstallPreview, InstallSource, LaunchMode, Mod, ModFile, ModId, ModKind,
+  ConfigValue, CopyId, FileDrop, Game, GameId, InstallPreview, InstallSource, LaunchMode, Mod, ModFile, ModId, ModKind,
   Leftover, OverhaulSetup, Profile, ProfileId, ProfileSummary, SaveCopy, SaveFile, SaveId, SetupId, Settings, SettingsPatch, SlotRef,
 } from './types';
 
@@ -143,6 +143,8 @@ export interface BayleApi {
   /* desktop */
   pickFile(opts: { title: string; filters?: { name: string; extensions: string[] }[] }): Promise<string | null>;
   pickFolder(opts: { title: string }): Promise<string | null>;
+  /** Files or folders dragged from the desktop over the window. Returns unsubscribe. */
+  onFileDrop(listener: (e: FileDrop) => void): () => void;
   openPath(path: string): Promise<void>;
   /** Open a web page in the user's browser (releases, notes, GitHub). */
   openUrl(url: string): Promise<void>;

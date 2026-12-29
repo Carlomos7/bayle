@@ -1,0 +1,1781 @@
+# Nightreign Movement LITE (Nexus: Elden Ring), with the Revive system it includes. What its installer does, done by
+# Bayle and merged with the profile's other mods. Its DLLs find their files beside them, so its folder keeps its layout.
+overhaul = 1
+id = "nightreign-movement"
+label = "Nightreign Movement"
+short_label = "Movement"
+game = "eldenring"
+
+[recognise]
+folder = "NightreignMovement"
+manifest = "overhaul.json"
+mod_ids = ["nightreign-movement", "nightreignmovement.dll"]
+profile_marks = ["nightreignmovement"]
+
+[[builds]]
+id = "nightreign-movement-lite"
+
+[builds.match]
+files = ["install-files.json", "mod/dll/NightreignMovement.dll", "mod/dll/revive/ReviveHudBootstrap.dll"]
+json = [
+  { file = "install-files.json", key = "product", equals = "Nightreign Movement" },
+  { file = "install-files.json", key = "edition", equals = "LITE" },
+]
+version = { file = "install-files.json", key = "version" }
+versions = ["0.8.5"]
+
+[builds.output]
+mod = "mod"
+
+[builds.install]
+profile_settings = { start_online = false }
+owned_package_ids = ["nightreign-movement"]
+# reviveprototype.dll: the separate Revive mod's entry, which can't run beside the Revive in here
+owned_dlls = ["nightreignmovement.dll", "er_sound_bank_loader.dll", "revivehudbootstrap.dll", "reviveprototype.dll"]
+required_files = ["mod/regulation.bin", "mod/dll/NightreignMovement.dll", "mod/dll/revive/RevivePrototype.dll"]
+
+[[builds.install.natives]]
+file = "mod/dll/revive/ReviveHudBootstrap.dll"
+load_early = true
+initializer = { function = "NrrHudBootstrapInitialize" }
+
+[[builds.install.natives]]
+file = "mod/dll/audio/er_sound_bank_loader.dll"
+
+[[builds.install.natives]]
+file = "mod/dll/NightreignMovement.dll"
+initializer = { function = "NrmInitialize" }
+after_enabled_natives = true
+
+[builds.install.package]
+id = "nightreign-movement"
+folder = "mod"
+after_enabled_packages = true
+
+[[builds.steps]]
+do = "copy_tree"
+from = "mod/action"
+to = "mod/action"
+
+[[builds.steps]]
+do = "copy_tree"
+from = "mod/assets"
+to = "mod/assets"
+
+[[builds.steps]]
+do = "copy_tree"
+from = "mod/condition-query"
+to = "mod/condition-query"
+
+[[builds.steps]]
+do = "copy_tree"
+from = "mod/dll"
+to = "mod/dll"
+
+[[builds.steps]]
+do = "copy_tree"
+from = "mod/sd"
+to = "mod/sd"
+
+# the sound loader needs the full path of its sound banks
+[[builds.steps]]
+do = "copy"
+from = "mod/dll/audio/ersoundbank_loader.ini"
+to = "mod/dll/audio/ersoundbank_loader.ini"
+fill = { "@NRM_SOUNDBANKS@" = "mod/sd" }
+
+# the player's settings, kept on updates
+[[builds.steps]]
+do = "config"
+from = "mod/dll/NightreignMovement.ini"
+to = "mod/dll/NightreignMovement.ini"
+
+[[builds.steps]]
+do = "config"
+from = "mod/dll/SkillBindings.ini"
+to = "mod/dll/SkillBindings.ini"
+
+[[builds.steps]]
+do = "config"
+from = "mod/dll/revive/RevivePrototype.ini"
+to = "mod/dll/revive/RevivePrototype.ini"
+
+[[builds.steps]]
+do = "copy"
+from = "mod/asset/aet/aet302/aet302_000.tpf.dcx"
+to = "mod/asset/aet/aet302/aet302_000.tpf.dcx"
+
+[[builds.steps]]
+do = "copy"
+from = "mod/asset/aet/aet302/aet302_000_l.tpf.dcx"
+to = "mod/asset/aet/aet302/aet302_000_l.tpf.dcx"
+
+[[builds.steps]]
+do = "copy"
+from = "mod/event/common.emevd.dcx"
+to = "mod/event/common.emevd.dcx"
+
+[[builds.steps]]
+do = "copy"
+from = "mod/menu/hi/01_common.tpf.dcx"
+to = "mod/menu/hi/01_common.tpf.dcx"
+
+[[builds.steps]]
+do = "copy"
+from = "mod/menu/low/01_common.tpf.dcx"
+to = "mod/menu/low/01_common.tpf.dcx"
+
+[[builds.steps]]
+do = "copy"
+from = "mod/parts/common_body.tpf.dcx"
+to = "mod/parts/common_body.tpf.dcx"
+
+[[builds.steps]]
+do = "copy"
+from = "mod/recluse-assets.json"
+to = "mod/recluse-assets.json"
+
+[[builds.steps]]
+do = "copy"
+from = "mod/required-runtime.json"
+to = "mod/required-runtime.json"
+
+[[builds.steps]]
+do = "copy"
+from = "mod/runtime-backend.json"
+to = "mod/runtime-backend.json"
+
+[[builds.steps]]
+do = "copy"
+from = "mod/runtime-sidecars.json"
+to = "mod/runtime-sidecars.json"
+
+[[builds.steps]]
+do = "params"
+file = "regulation.bin"
+patch = "mod/regulation.bin"
+
+[[builds.steps]]
+do = "merge"
+file = "asset/aeg/aeg302/aeg302_000.geombnd.dcx"
+patch = "mod/asset/aeg/aeg302/aeg302_000.geombnd.dcx"
+
+[[builds.steps]]
+do = "merge"
+file = "asset/aeg/aeg302/aeg302_000_l.geomhkxbnd.dcx"
+patch = "mod/asset/aeg/aeg302/aeg302_000_l.geomhkxbnd.dcx"
+
+[[builds.steps]]
+do = "merge"
+file = "chr/c0000.anibnd.dcx"
+patch = "mod/chr/c0000.anibnd.dcx"
+
+[[builds.steps]]
+do = "merge"
+file = "chr/c0000.behbnd.dcx"
+patch = "mod/chr/c0000.behbnd.dcx"
+
+[[builds.steps]]
+do = "merge"
+file = "chr/c0000.chrbnd.dcx"
+patch = "mod/chr/c0000.chrbnd.dcx"
+
+[[builds.steps]]
+do = "merge"
+file = "chr/c0000_a00_hi.anibnd.dcx"
+patch = "mod/chr/c0000_a00_hi.anibnd.dcx"
+
+[[builds.steps]]
+do = "merge"
+file = "chr/c0000_a00_lo.anibnd.dcx"
+patch = "mod/chr/c0000_a00_lo.anibnd.dcx"
+
+[[builds.steps]]
+do = "merge"
+file = "chr/c0000_a00_md.anibnd.dcx"
+patch = "mod/chr/c0000_a00_md.anibnd.dcx"
+
+[[builds.steps]]
+do = "merge"
+file = "chr/c0000_a0x.anibnd.dcx"
+patch = "mod/chr/c0000_a0x.anibnd.dcx"
+
+[[builds.steps]]
+do = "merge"
+file = "chr/c0000_a1x.anibnd.dcx"
+patch = "mod/chr/c0000_a1x.anibnd.dcx"
+
+[[builds.steps]]
+do = "merge"
+file = "chr/c0000_a3x.anibnd.dcx"
+patch = "mod/chr/c0000_a3x.anibnd.dcx"
+
+[[builds.steps]]
+do = "merge"
+file = "chr/c0000_a9x.anibnd.dcx"
+patch = "mod/chr/c0000_a9x.anibnd.dcx"
+
+[[builds.steps]]
+do = "merge"
+file = "chr/c0000_dlc01.anibnd.dcx"
+patch = "mod/chr/c0000_dlc01.anibnd.dcx"
+
+[[builds.steps]]
+do = "merge"
+file = "chr/c2010.anibnd.dcx"
+patch = "mod/chr/c2010.anibnd.dcx"
+
+[[builds.steps]]
+do = "merge"
+file = "chr/c2031.anibnd.dcx"
+patch = "mod/chr/c2031.anibnd.dcx"
+
+[[builds.steps]]
+do = "merge"
+file = "chr/c2100.anibnd.dcx"
+patch = "mod/chr/c2100.anibnd.dcx"
+
+[[builds.steps]]
+do = "merge"
+file = "chr/c2110.anibnd.dcx"
+patch = "mod/chr/c2110.anibnd.dcx"
+
+[[builds.steps]]
+do = "merge"
+file = "chr/c2120.anibnd.dcx"
+patch = "mod/chr/c2120.anibnd.dcx"
+
+[[builds.steps]]
+do = "merge"
+file = "chr/c2130.anibnd.dcx"
+patch = "mod/chr/c2130.anibnd.dcx"
+
+[[builds.steps]]
+do = "merge"
+file = "chr/c2140.anibnd.dcx"
+patch = "mod/chr/c2140.anibnd.dcx"
+
+[[builds.steps]]
+do = "merge"
+file = "chr/c2180.anibnd.dcx"
+patch = "mod/chr/c2180.anibnd.dcx"
+
+[[builds.steps]]
+do = "merge"
+file = "chr/c2190.anibnd.dcx"
+patch = "mod/chr/c2190.anibnd.dcx"
+
+[[builds.steps]]
+do = "merge"
+file = "chr/c2200.anibnd.dcx"
+patch = "mod/chr/c2200.anibnd.dcx"
+
+[[builds.steps]]
+do = "merge"
+file = "chr/c2270.anibnd.dcx"
+patch = "mod/chr/c2270.anibnd.dcx"
+
+[[builds.steps]]
+do = "merge"
+file = "chr/c2271.anibnd.dcx"
+patch = "mod/chr/c2271.anibnd.dcx"
+
+[[builds.steps]]
+do = "merge"
+file = "chr/c2500.anibnd.dcx"
+patch = "mod/chr/c2500.anibnd.dcx"
+
+[[builds.steps]]
+do = "merge"
+file = "chr/c3000.anibnd.dcx"
+patch = "mod/chr/c3000.anibnd.dcx"
+
+[[builds.steps]]
+do = "merge"
+file = "chr/c3010.anibnd.dcx"
+patch = "mod/chr/c3010.anibnd.dcx"
+
+[[builds.steps]]
+do = "merge"
+file = "chr/c3050.anibnd.dcx"
+patch = "mod/chr/c3050.anibnd.dcx"
+
+[[builds.steps]]
+do = "merge"
+file = "chr/c3060.anibnd.dcx"
+patch = "mod/chr/c3060.anibnd.dcx"
+
+[[builds.steps]]
+do = "merge"
+file = "chr/c3070.anibnd.dcx"
+patch = "mod/chr/c3070.anibnd.dcx"
+
+[[builds.steps]]
+do = "merge"
+file = "chr/c3080.anibnd.dcx"
+patch = "mod/chr/c3080.anibnd.dcx"
+
+[[builds.steps]]
+do = "merge"
+file = "chr/c3100.anibnd.dcx"
+patch = "mod/chr/c3100.anibnd.dcx"
+
+[[builds.steps]]
+do = "merge"
+file = "chr/c3150.anibnd.dcx"
+patch = "mod/chr/c3150.anibnd.dcx"
+
+[[builds.steps]]
+do = "merge"
+file = "chr/c3170.anibnd.dcx"
+patch = "mod/chr/c3170.anibnd.dcx"
+
+[[builds.steps]]
+do = "merge"
+file = "chr/c3180.anibnd.dcx"
+patch = "mod/chr/c3180.anibnd.dcx"
+
+[[builds.steps]]
+do = "merge"
+file = "chr/c3181.anibnd.dcx"
+patch = "mod/chr/c3181.anibnd.dcx"
+
+[[builds.steps]]
+do = "merge"
+file = "chr/c3200.anibnd.dcx"
+patch = "mod/chr/c3200.anibnd.dcx"
+
+[[builds.steps]]
+do = "merge"
+file = "chr/c3210.anibnd.dcx"
+patch = "mod/chr/c3210.anibnd.dcx"
+
+[[builds.steps]]
+do = "merge"
+file = "chr/c3300.anibnd.dcx"
+patch = "mod/chr/c3300.anibnd.dcx"
+
+[[builds.steps]]
+do = "merge"
+file = "chr/c3320.anibnd.dcx"
+patch = "mod/chr/c3320.anibnd.dcx"
+
+[[builds.steps]]
+do = "merge"
+file = "chr/c3350.anibnd.dcx"
+patch = "mod/chr/c3350.anibnd.dcx"
+
+[[builds.steps]]
+do = "merge"
+file = "chr/c3360.anibnd.dcx"
+patch = "mod/chr/c3360.anibnd.dcx"
+
+[[builds.steps]]
+do = "merge"
+file = "chr/c3370.anibnd.dcx"
+patch = "mod/chr/c3370.anibnd.dcx"
+
+[[builds.steps]]
+do = "merge"
+file = "chr/c3400.anibnd.dcx"
+patch = "mod/chr/c3400.anibnd.dcx"
+
+[[builds.steps]]
+do = "merge"
+file = "chr/c3450.anibnd.dcx"
+patch = "mod/chr/c3450.anibnd.dcx"
+
+[[builds.steps]]
+do = "merge"
+file = "chr/c3460.anibnd.dcx"
+patch = "mod/chr/c3460.anibnd.dcx"
+
+[[builds.steps]]
+do = "merge"
+file = "chr/c3470.anibnd.dcx"
+patch = "mod/chr/c3470.anibnd.dcx"
+
+[[builds.steps]]
+do = "merge"
+file = "chr/c3500.anibnd.dcx"
+patch = "mod/chr/c3500.anibnd.dcx"
+
+[[builds.steps]]
+do = "merge"
+file = "chr/c3510.anibnd.dcx"
+patch = "mod/chr/c3510.anibnd.dcx"
+
+[[builds.steps]]
+do = "merge"
+file = "chr/c3550.anibnd.dcx"
+patch = "mod/chr/c3550.anibnd.dcx"
+
+[[builds.steps]]
+do = "merge"
+file = "chr/c3560.anibnd.dcx"
+patch = "mod/chr/c3560.anibnd.dcx"
+
+[[builds.steps]]
+do = "merge"
+file = "chr/c3570.anibnd.dcx"
+patch = "mod/chr/c3570.anibnd.dcx"
+
+[[builds.steps]]
+do = "merge"
+file = "chr/c3600.anibnd.dcx"
+patch = "mod/chr/c3600.anibnd.dcx"
+
+[[builds.steps]]
+do = "merge"
+file = "chr/c3610.anibnd.dcx"
+patch = "mod/chr/c3610.anibnd.dcx"
+
+[[builds.steps]]
+do = "merge"
+file = "chr/c3620.anibnd.dcx"
+patch = "mod/chr/c3620.anibnd.dcx"
+
+[[builds.steps]]
+do = "merge"
+file = "chr/c3630.anibnd.dcx"
+patch = "mod/chr/c3630.anibnd.dcx"
+
+[[builds.steps]]
+do = "merge"
+file = "chr/c3650.anibnd.dcx"
+patch = "mod/chr/c3650.anibnd.dcx"
+
+[[builds.steps]]
+do = "merge"
+file = "chr/c3660.anibnd.dcx"
+patch = "mod/chr/c3660.anibnd.dcx"
+
+[[builds.steps]]
+do = "merge"
+file = "chr/c3670.anibnd.dcx"
+patch = "mod/chr/c3670.anibnd.dcx"
+
+[[builds.steps]]
+do = "merge"
+file = "chr/c3700.anibnd.dcx"
+patch = "mod/chr/c3700.anibnd.dcx"
+
+[[builds.steps]]
+do = "merge"
+file = "chr/c3750.anibnd.dcx"
+patch = "mod/chr/c3750.anibnd.dcx"
+
+[[builds.steps]]
+do = "merge"
+file = "chr/c3800.anibnd.dcx"
+patch = "mod/chr/c3800.anibnd.dcx"
+
+[[builds.steps]]
+do = "merge"
+file = "chr/c3810.anibnd.dcx"
+patch = "mod/chr/c3810.anibnd.dcx"
+
+[[builds.steps]]
+do = "merge"
+file = "chr/c3850.anibnd.dcx"
+patch = "mod/chr/c3850.anibnd.dcx"
+
+[[builds.steps]]
+do = "merge"
+file = "chr/c3860.anibnd.dcx"
+patch = "mod/chr/c3860.anibnd.dcx"
+
+[[builds.steps]]
+do = "merge"
+file = "chr/c3900.anibnd.dcx"
+patch = "mod/chr/c3900.anibnd.dcx"
+
+[[builds.steps]]
+do = "merge"
+file = "chr/c3910.anibnd.dcx"
+patch = "mod/chr/c3910.anibnd.dcx"
+
+[[builds.steps]]
+do = "merge"
+file = "chr/c3950.anibnd.dcx"
+patch = "mod/chr/c3950.anibnd.dcx"
+
+[[builds.steps]]
+do = "merge"
+file = "chr/c3970.anibnd.dcx"
+patch = "mod/chr/c3970.anibnd.dcx"
+
+[[builds.steps]]
+do = "merge"
+file = "chr/c4000.anibnd.dcx"
+patch = "mod/chr/c4000.anibnd.dcx"
+
+[[builds.steps]]
+do = "merge"
+file = "chr/c4020.anibnd.dcx"
+patch = "mod/chr/c4020.anibnd.dcx"
+
+[[builds.steps]]
+do = "merge"
+file = "chr/c4050.anibnd.dcx"
+patch = "mod/chr/c4050.anibnd.dcx"
+
+[[builds.steps]]
+do = "merge"
+file = "chr/c4060.anibnd.dcx"
+patch = "mod/chr/c4060.anibnd.dcx"
+
+[[builds.steps]]
+do = "merge"
+file = "chr/c4090.anibnd.dcx"
+patch = "mod/chr/c4090.anibnd.dcx"
+
+[[builds.steps]]
+do = "merge"
+file = "chr/c4100.anibnd.dcx"
+patch = "mod/chr/c4100.anibnd.dcx"
+
+[[builds.steps]]
+do = "merge"
+file = "chr/c4120.anibnd.dcx"
+patch = "mod/chr/c4120.anibnd.dcx"
+
+[[builds.steps]]
+do = "merge"
+file = "chr/c4130.anibnd.dcx"
+patch = "mod/chr/c4130.anibnd.dcx"
+
+[[builds.steps]]
+do = "merge"
+file = "chr/c4220.anibnd.dcx"
+patch = "mod/chr/c4220.anibnd.dcx"
+
+[[builds.steps]]
+do = "merge"
+file = "chr/c4240.anibnd.dcx"
+patch = "mod/chr/c4240.anibnd.dcx"
+
+[[builds.steps]]
+do = "merge"
+file = "chr/c4260.anibnd.dcx"
+patch = "mod/chr/c4260.anibnd.dcx"
+
+[[builds.steps]]
+do = "merge"
+file = "chr/c4270.anibnd.dcx"
+patch = "mod/chr/c4270.anibnd.dcx"
+
+[[builds.steps]]
+do = "merge"
+file = "chr/c4280.anibnd.dcx"
+patch = "mod/chr/c4280.anibnd.dcx"
+
+[[builds.steps]]
+do = "merge"
+file = "chr/c4290.anibnd.dcx"
+patch = "mod/chr/c4290.anibnd.dcx"
+
+[[builds.steps]]
+do = "merge"
+file = "chr/c4300.anibnd.dcx"
+patch = "mod/chr/c4300.anibnd.dcx"
+
+[[builds.steps]]
+do = "merge"
+file = "chr/c4310.anibnd.dcx"
+patch = "mod/chr/c4310.anibnd.dcx"
+
+[[builds.steps]]
+do = "merge"
+file = "chr/c4320.anibnd.dcx"
+patch = "mod/chr/c4320.anibnd.dcx"
+
+[[builds.steps]]
+do = "merge"
+file = "chr/c4340.anibnd.dcx"
+patch = "mod/chr/c4340.anibnd.dcx"
+
+[[builds.steps]]
+do = "merge"
+file = "chr/c4350.anibnd.dcx"
+patch = "mod/chr/c4350.anibnd.dcx"
+
+[[builds.steps]]
+do = "merge"
+file = "chr/c4360.anibnd.dcx"
+patch = "mod/chr/c4360.anibnd.dcx"
+
+[[builds.steps]]
+do = "merge"
+file = "chr/c4370.anibnd.dcx"
+patch = "mod/chr/c4370.anibnd.dcx"
+
+[[builds.steps]]
+do = "merge"
+file = "chr/c4380.anibnd.dcx"
+patch = "mod/chr/c4380.anibnd.dcx"
+
+[[builds.steps]]
+do = "merge"
+file = "chr/c4420.anibnd.dcx"
+patch = "mod/chr/c4420.anibnd.dcx"
+
+[[builds.steps]]
+do = "merge"
+file = "chr/c4440.anibnd.dcx"
+patch = "mod/chr/c4440.anibnd.dcx"
+
+[[builds.steps]]
+do = "merge"
+file = "chr/c4460.anibnd.dcx"
+patch = "mod/chr/c4460.anibnd.dcx"
+
+[[builds.steps]]
+do = "merge"
+file = "chr/c4480.anibnd.dcx"
+patch = "mod/chr/c4480.anibnd.dcx"
+
+[[builds.steps]]
+do = "merge"
+file = "chr/c4490.anibnd.dcx"
+patch = "mod/chr/c4490.anibnd.dcx"
+
+[[builds.steps]]
+do = "merge"
+file = "chr/c4500.anibnd.dcx"
+patch = "mod/chr/c4500.anibnd.dcx"
+
+[[builds.steps]]
+do = "merge"
+file = "chr/c4510.anibnd.dcx"
+patch = "mod/chr/c4510.anibnd.dcx"
+
+[[builds.steps]]
+do = "merge"
+file = "chr/c4520.anibnd.dcx"
+patch = "mod/chr/c4520.anibnd.dcx"
+
+[[builds.steps]]
+do = "merge"
+file = "chr/c4550.anibnd.dcx"
+patch = "mod/chr/c4550.anibnd.dcx"
+
+[[builds.steps]]
+do = "merge"
+file = "chr/c4560.anibnd.dcx"
+patch = "mod/chr/c4560.anibnd.dcx"
+
+[[builds.steps]]
+do = "merge"
+file = "chr/c4570.anibnd.dcx"
+patch = "mod/chr/c4570.anibnd.dcx"
+
+[[builds.steps]]
+do = "merge"
+file = "chr/c4580.anibnd.dcx"
+patch = "mod/chr/c4580.anibnd.dcx"
+
+[[builds.steps]]
+do = "merge"
+file = "chr/c4600.anibnd.dcx"
+patch = "mod/chr/c4600.anibnd.dcx"
+
+[[builds.steps]]
+do = "merge"
+file = "chr/c4620.anibnd.dcx"
+patch = "mod/chr/c4620.anibnd.dcx"
+
+[[builds.steps]]
+do = "merge"
+file = "chr/c4630.anibnd.dcx"
+patch = "mod/chr/c4630.anibnd.dcx"
+
+[[builds.steps]]
+do = "merge"
+file = "chr/c4640.anibnd.dcx"
+patch = "mod/chr/c4640.anibnd.dcx"
+
+[[builds.steps]]
+do = "merge"
+file = "chr/c4650.anibnd.dcx"
+patch = "mod/chr/c4650.anibnd.dcx"
+
+[[builds.steps]]
+do = "merge"
+file = "chr/c4660.anibnd.dcx"
+patch = "mod/chr/c4660.anibnd.dcx"
+
+[[builds.steps]]
+do = "merge"
+file = "chr/c4670.anibnd.dcx"
+patch = "mod/chr/c4670.anibnd.dcx"
+
+[[builds.steps]]
+do = "merge"
+file = "chr/c4680.anibnd.dcx"
+patch = "mod/chr/c4680.anibnd.dcx"
+
+[[builds.steps]]
+do = "merge"
+file = "chr/c4690.anibnd.dcx"
+patch = "mod/chr/c4690.anibnd.dcx"
+
+[[builds.steps]]
+do = "merge"
+file = "chr/c4720.anibnd.dcx"
+patch = "mod/chr/c4720.anibnd.dcx"
+
+[[builds.steps]]
+do = "merge"
+file = "chr/c4721.anibnd.dcx"
+patch = "mod/chr/c4721.anibnd.dcx"
+
+[[builds.steps]]
+do = "merge"
+file = "chr/c4730.anibnd.dcx"
+patch = "mod/chr/c4730.anibnd.dcx"
+
+[[builds.steps]]
+do = "merge"
+file = "chr/c4750.anibnd.dcx"
+patch = "mod/chr/c4750.anibnd.dcx"
+
+[[builds.steps]]
+do = "merge"
+file = "chr/c4760.anibnd.dcx"
+patch = "mod/chr/c4760.anibnd.dcx"
+
+[[builds.steps]]
+do = "merge"
+file = "chr/c4770.anibnd.dcx"
+patch = "mod/chr/c4770.anibnd.dcx"
+
+[[builds.steps]]
+do = "merge"
+file = "chr/c4800.anibnd.dcx"
+patch = "mod/chr/c4800.anibnd.dcx"
+
+[[builds.steps]]
+do = "merge"
+file = "chr/c4810.anibnd.dcx"
+patch = "mod/chr/c4810.anibnd.dcx"
+
+[[builds.steps]]
+do = "merge"
+file = "chr/c4820.anibnd.dcx"
+patch = "mod/chr/c4820.anibnd.dcx"
+
+[[builds.steps]]
+do = "merge"
+file = "chr/c4910.anibnd.dcx"
+patch = "mod/chr/c4910.anibnd.dcx"
+
+[[builds.steps]]
+do = "merge"
+file = "chr/c4980.anibnd.dcx"
+patch = "mod/chr/c4980.anibnd.dcx"
+
+[[builds.steps]]
+do = "merge"
+file = "chr/c5000.anibnd.dcx"
+patch = "mod/chr/c5000.anibnd.dcx"
+
+[[builds.steps]]
+do = "merge"
+file = "chr/c5010.anibnd.dcx"
+patch = "mod/chr/c5010.anibnd.dcx"
+
+[[builds.steps]]
+do = "merge"
+file = "chr/c5020.anibnd.dcx"
+patch = "mod/chr/c5020.anibnd.dcx"
+
+[[builds.steps]]
+do = "merge"
+file = "chr/c5030.anibnd.dcx"
+patch = "mod/chr/c5030.anibnd.dcx"
+
+[[builds.steps]]
+do = "merge"
+file = "chr/c5040.anibnd.dcx"
+patch = "mod/chr/c5040.anibnd.dcx"
+
+[[builds.steps]]
+do = "merge"
+file = "chr/c5050.anibnd.dcx"
+patch = "mod/chr/c5050.anibnd.dcx"
+
+[[builds.steps]]
+do = "merge"
+file = "chr/c5051.anibnd.dcx"
+patch = "mod/chr/c5051.anibnd.dcx"
+
+[[builds.steps]]
+do = "merge"
+file = "chr/c5060.anibnd.dcx"
+patch = "mod/chr/c5060.anibnd.dcx"
+
+[[builds.steps]]
+do = "merge"
+file = "chr/c5070.anibnd.dcx"
+patch = "mod/chr/c5070.anibnd.dcx"
+
+[[builds.steps]]
+do = "merge"
+file = "chr/c5080.anibnd.dcx"
+patch = "mod/chr/c5080.anibnd.dcx"
+
+[[builds.steps]]
+do = "merge"
+file = "chr/c5090.anibnd.dcx"
+patch = "mod/chr/c5090.anibnd.dcx"
+
+[[builds.steps]]
+do = "merge"
+file = "chr/c5120.anibnd.dcx"
+patch = "mod/chr/c5120.anibnd.dcx"
+
+[[builds.steps]]
+do = "merge"
+file = "chr/c5130.anibnd.dcx"
+patch = "mod/chr/c5130.anibnd.dcx"
+
+[[builds.steps]]
+do = "merge"
+file = "chr/c5160.anibnd.dcx"
+patch = "mod/chr/c5160.anibnd.dcx"
+
+[[builds.steps]]
+do = "merge"
+file = "chr/c5170.anibnd.dcx"
+patch = "mod/chr/c5170.anibnd.dcx"
+
+[[builds.steps]]
+do = "merge"
+file = "chr/c5190.anibnd.dcx"
+patch = "mod/chr/c5190.anibnd.dcx"
+
+[[builds.steps]]
+do = "merge"
+file = "chr/c5200.anibnd.dcx"
+patch = "mod/chr/c5200.anibnd.dcx"
+
+[[builds.steps]]
+do = "merge"
+file = "chr/c5210.anibnd.dcx"
+patch = "mod/chr/c5210.anibnd.dcx"
+
+[[builds.steps]]
+do = "merge"
+file = "chr/c5220.anibnd.dcx"
+patch = "mod/chr/c5220.anibnd.dcx"
+
+[[builds.steps]]
+do = "merge"
+file = "chr/c5230.anibnd.dcx"
+patch = "mod/chr/c5230.anibnd.dcx"
+
+[[builds.steps]]
+do = "merge"
+file = "chr/c5240.anibnd.dcx"
+patch = "mod/chr/c5240.anibnd.dcx"
+
+[[builds.steps]]
+do = "merge"
+file = "chr/c5250.anibnd.dcx"
+patch = "mod/chr/c5250.anibnd.dcx"
+
+[[builds.steps]]
+do = "merge"
+file = "chr/c5251.anibnd.dcx"
+patch = "mod/chr/c5251.anibnd.dcx"
+
+[[builds.steps]]
+do = "merge"
+file = "chr/c5260.anibnd.dcx"
+patch = "mod/chr/c5260.anibnd.dcx"
+
+[[builds.steps]]
+do = "merge"
+file = "chr/c5270.anibnd.dcx"
+patch = "mod/chr/c5270.anibnd.dcx"
+
+[[builds.steps]]
+do = "merge"
+file = "chr/c5280.anibnd.dcx"
+patch = "mod/chr/c5280.anibnd.dcx"
+
+[[builds.steps]]
+do = "merge"
+file = "chr/c5300.anibnd.dcx"
+patch = "mod/chr/c5300.anibnd.dcx"
+
+[[builds.steps]]
+do = "merge"
+file = "chr/c5310.anibnd.dcx"
+patch = "mod/chr/c5310.anibnd.dcx"
+
+[[builds.steps]]
+do = "merge"
+file = "chr/c5320.anibnd.dcx"
+patch = "mod/chr/c5320.anibnd.dcx"
+
+[[builds.steps]]
+do = "merge"
+file = "chr/c5360.anibnd.dcx"
+patch = "mod/chr/c5360.anibnd.dcx"
+
+[[builds.steps]]
+do = "merge"
+file = "chr/c5370.anibnd.dcx"
+patch = "mod/chr/c5370.anibnd.dcx"
+
+[[builds.steps]]
+do = "merge"
+file = "chr/c5380.anibnd.dcx"
+patch = "mod/chr/c5380.anibnd.dcx"
+
+[[builds.steps]]
+do = "merge"
+file = "chr/c5390.anibnd.dcx"
+patch = "mod/chr/c5390.anibnd.dcx"
+
+[[builds.steps]]
+do = "merge"
+file = "chr/c5500.anibnd.dcx"
+patch = "mod/chr/c5500.anibnd.dcx"
+
+[[builds.steps]]
+do = "merge"
+file = "chr/c5510.anibnd.dcx"
+patch = "mod/chr/c5510.anibnd.dcx"
+
+[[builds.steps]]
+do = "merge"
+file = "chr/c5550.anibnd.dcx"
+patch = "mod/chr/c5550.anibnd.dcx"
+
+[[builds.steps]]
+do = "merge"
+file = "chr/c5570.anibnd.dcx"
+patch = "mod/chr/c5570.anibnd.dcx"
+
+[[builds.steps]]
+do = "merge"
+file = "chr/c5580.anibnd.dcx"
+patch = "mod/chr/c5580.anibnd.dcx"
+
+[[builds.steps]]
+do = "merge"
+file = "chr/c5600.anibnd.dcx"
+patch = "mod/chr/c5600.anibnd.dcx"
+
+[[builds.steps]]
+do = "merge"
+file = "chr/c5630.anibnd.dcx"
+patch = "mod/chr/c5630.anibnd.dcx"
+
+[[builds.steps]]
+do = "merge"
+file = "chr/c5640.anibnd.dcx"
+patch = "mod/chr/c5640.anibnd.dcx"
+
+[[builds.steps]]
+do = "merge"
+file = "chr/c5641.anibnd.dcx"
+patch = "mod/chr/c5641.anibnd.dcx"
+
+[[builds.steps]]
+do = "merge"
+file = "chr/c5650.anibnd.dcx"
+patch = "mod/chr/c5650.anibnd.dcx"
+
+[[builds.steps]]
+do = "merge"
+file = "chr/c5660.anibnd.dcx"
+patch = "mod/chr/c5660.anibnd.dcx"
+
+[[builds.steps]]
+do = "merge"
+file = "chr/c5680.anibnd.dcx"
+patch = "mod/chr/c5680.anibnd.dcx"
+
+[[builds.steps]]
+do = "merge"
+file = "chr/c5690.anibnd.dcx"
+patch = "mod/chr/c5690.anibnd.dcx"
+
+[[builds.steps]]
+do = "merge"
+file = "chr/c5700.anibnd.dcx"
+patch = "mod/chr/c5700.anibnd.dcx"
+
+[[builds.steps]]
+do = "merge"
+file = "chr/c5720.anibnd.dcx"
+patch = "mod/chr/c5720.anibnd.dcx"
+
+[[builds.steps]]
+do = "merge"
+file = "chr/c5730.anibnd.dcx"
+patch = "mod/chr/c5730.anibnd.dcx"
+
+[[builds.steps]]
+do = "merge"
+file = "chr/c5740.anibnd.dcx"
+patch = "mod/chr/c5740.anibnd.dcx"
+
+[[builds.steps]]
+do = "merge"
+file = "chr/c5750.anibnd.dcx"
+patch = "mod/chr/c5750.anibnd.dcx"
+
+[[builds.steps]]
+do = "merge"
+file = "chr/c5761.anibnd.dcx"
+patch = "mod/chr/c5761.anibnd.dcx"
+
+[[builds.steps]]
+do = "merge"
+file = "chr/c5780.anibnd.dcx"
+patch = "mod/chr/c5780.anibnd.dcx"
+
+[[builds.steps]]
+do = "merge"
+file = "chr/c5790.anibnd.dcx"
+patch = "mod/chr/c5790.anibnd.dcx"
+
+[[builds.steps]]
+do = "merge"
+file = "chr/c5800.anibnd.dcx"
+patch = "mod/chr/c5800.anibnd.dcx"
+
+[[builds.steps]]
+do = "merge"
+file = "chr/c5810.anibnd.dcx"
+patch = "mod/chr/c5810.anibnd.dcx"
+
+[[builds.steps]]
+do = "merge"
+file = "chr/c5820.anibnd.dcx"
+patch = "mod/chr/c5820.anibnd.dcx"
+
+[[builds.steps]]
+do = "merge"
+file = "chr/c5830.anibnd.dcx"
+patch = "mod/chr/c5830.anibnd.dcx"
+
+[[builds.steps]]
+do = "merge"
+file = "chr/c5840.anibnd.dcx"
+patch = "mod/chr/c5840.anibnd.dcx"
+
+[[builds.steps]]
+do = "merge"
+file = "chr/c5860.anibnd.dcx"
+patch = "mod/chr/c5860.anibnd.dcx"
+
+[[builds.steps]]
+do = "merge"
+file = "chr/c5870.anibnd.dcx"
+patch = "mod/chr/c5870.anibnd.dcx"
+
+[[builds.steps]]
+do = "merge"
+file = "chr/c5880.anibnd.dcx"
+patch = "mod/chr/c5880.anibnd.dcx"
+
+[[builds.steps]]
+do = "merge"
+file = "chr/c5890.anibnd.dcx"
+patch = "mod/chr/c5890.anibnd.dcx"
+
+[[builds.steps]]
+do = "merge"
+file = "chr/c5900.anibnd.dcx"
+patch = "mod/chr/c5900.anibnd.dcx"
+
+[[builds.steps]]
+do = "merge"
+file = "chr/c5920.anibnd.dcx"
+patch = "mod/chr/c5920.anibnd.dcx"
+
+[[builds.steps]]
+do = "merge"
+file = "chr/c5930.anibnd.dcx"
+patch = "mod/chr/c5930.anibnd.dcx"
+
+[[builds.steps]]
+do = "merge"
+file = "chr/c5950.anibnd.dcx"
+patch = "mod/chr/c5950.anibnd.dcx"
+
+[[builds.steps]]
+do = "merge"
+file = "chr/c5960.anibnd.dcx"
+patch = "mod/chr/c5960.anibnd.dcx"
+
+[[builds.steps]]
+do = "merge"
+file = "chr/c5980.anibnd.dcx"
+patch = "mod/chr/c5980.anibnd.dcx"
+
+[[builds.steps]]
+do = "merge"
+file = "chr/c6210.anibnd.dcx"
+patch = "mod/chr/c6210.anibnd.dcx"
+
+[[builds.steps]]
+do = "merge"
+file = "chr/c6220.anibnd.dcx"
+patch = "mod/chr/c6220.anibnd.dcx"
+
+[[builds.steps]]
+do = "merge"
+file = "chr/c6230.anibnd.dcx"
+patch = "mod/chr/c6230.anibnd.dcx"
+
+[[builds.steps]]
+do = "merge"
+file = "chr/c6260.anibnd.dcx"
+patch = "mod/chr/c6260.anibnd.dcx"
+
+[[builds.steps]]
+do = "merge"
+file = "chr/c6270.anibnd.dcx"
+patch = "mod/chr/c6270.anibnd.dcx"
+
+[[builds.steps]]
+do = "merge"
+file = "chr/c6290.anibnd.dcx"
+patch = "mod/chr/c6290.anibnd.dcx"
+
+[[builds.steps]]
+do = "merge"
+file = "chr/c6310.anibnd.dcx"
+patch = "mod/chr/c6310.anibnd.dcx"
+
+[[builds.steps]]
+do = "merge"
+file = "chr/c6320.anibnd.dcx"
+patch = "mod/chr/c6320.anibnd.dcx"
+
+[[builds.steps]]
+do = "merge"
+file = "chr/c7000.anibnd.dcx"
+patch = "mod/chr/c7000.anibnd.dcx"
+
+[[builds.steps]]
+do = "merge"
+file = "chr/c7100.anibnd.dcx"
+patch = "mod/chr/c7100.anibnd.dcx"
+
+[[builds.steps]]
+do = "merge"
+file = "chr/c8100.anibnd.dcx"
+patch = "mod/chr/c8100.anibnd.dcx"
+
+[[builds.steps]]
+do = "merge"
+file = "chr/c8101.anibnd.dcx"
+patch = "mod/chr/c8101.anibnd.dcx"
+
+[[builds.steps]]
+do = "merge"
+file = "chr/c8110.anibnd.dcx"
+patch = "mod/chr/c8110.anibnd.dcx"
+
+[[builds.steps]]
+do = "merge"
+file = "chr/c9760.anibnd.dcx"
+patch = "mod/chr/c9760.anibnd.dcx"
+
+[[builds.steps]]
+do = "merge"
+file = "chr/c9760.behbnd.dcx"
+patch = "mod/chr/c9760.behbnd.dcx"
+
+[[builds.steps]]
+do = "merge"
+file = "chr/c9760.chrbnd.dcx"
+patch = "mod/chr/c9760.chrbnd.dcx"
+
+[[builds.steps]]
+do = "merge"
+file = "chr/c9760_h.texbnd.dcx"
+patch = "mod/chr/c9760_h.texbnd.dcx"
+
+[[builds.steps]]
+do = "merge"
+file = "chr/c9760_l.texbnd.dcx"
+patch = "mod/chr/c9760_l.texbnd.dcx"
+
+[[builds.steps]]
+do = "merge"
+file = "chr/c9761.anibnd.dcx"
+patch = "mod/chr/c9761.anibnd.dcx"
+
+[[builds.steps]]
+do = "merge"
+file = "chr/c9761.behbnd.dcx"
+patch = "mod/chr/c9761.behbnd.dcx"
+
+[[builds.steps]]
+do = "merge"
+file = "chr/c9761.chrbnd.dcx"
+patch = "mod/chr/c9761.chrbnd.dcx"
+
+[[builds.steps]]
+do = "merge"
+file = "chr/c9761_div00.anibnd.dcx"
+patch = "mod/chr/c9761_div00.anibnd.dcx"
+
+[[builds.steps]]
+do = "merge"
+file = "chr/c9761_div01.anibnd.dcx"
+patch = "mod/chr/c9761_div01.anibnd.dcx"
+
+[[builds.steps]]
+do = "merge"
+file = "chr/c9761_h.texbnd.dcx"
+patch = "mod/chr/c9761_h.texbnd.dcx"
+
+[[builds.steps]]
+do = "merge"
+file = "chr/c9761_l.texbnd.dcx"
+patch = "mod/chr/c9761_l.texbnd.dcx"
+
+[[builds.steps]]
+do = "merge"
+file = "chr/c9762.anibnd.dcx"
+patch = "mod/chr/c9762.anibnd.dcx"
+
+[[builds.steps]]
+do = "merge"
+file = "chr/c9762.behbnd.dcx"
+patch = "mod/chr/c9762.behbnd.dcx"
+
+[[builds.steps]]
+do = "merge"
+file = "chr/c9762.chrbnd.dcx"
+patch = "mod/chr/c9762.chrbnd.dcx"
+
+[[builds.steps]]
+do = "merge"
+file = "chr/c9762_h.texbnd.dcx"
+patch = "mod/chr/c9762_h.texbnd.dcx"
+
+[[builds.steps]]
+do = "merge"
+file = "chr/c9762_l.texbnd.dcx"
+patch = "mod/chr/c9762_l.texbnd.dcx"
+
+[[builds.steps]]
+do = "merge"
+file = "chr/c9763.anibnd.dcx"
+patch = "mod/chr/c9763.anibnd.dcx"
+
+[[builds.steps]]
+do = "merge"
+file = "chr/c9763.behbnd.dcx"
+patch = "mod/chr/c9763.behbnd.dcx"
+
+[[builds.steps]]
+do = "merge"
+file = "chr/c9763.chrbnd.dcx"
+patch = "mod/chr/c9763.chrbnd.dcx"
+
+[[builds.steps]]
+do = "merge"
+file = "chr/c9763_div00.anibnd.dcx"
+patch = "mod/chr/c9763_div00.anibnd.dcx"
+
+[[builds.steps]]
+do = "merge"
+file = "chr/c9763_div01.anibnd.dcx"
+patch = "mod/chr/c9763_div01.anibnd.dcx"
+
+[[builds.steps]]
+do = "merge"
+file = "chr/c9763_div02.anibnd.dcx"
+patch = "mod/chr/c9763_div02.anibnd.dcx"
+
+[[builds.steps]]
+do = "merge"
+file = "chr/c9763_h.texbnd.dcx"
+patch = "mod/chr/c9763_h.texbnd.dcx"
+
+[[builds.steps]]
+do = "merge"
+file = "chr/c9763_l.texbnd.dcx"
+patch = "mod/chr/c9763_l.texbnd.dcx"
+
+[[builds.steps]]
+do = "merge"
+file = "chr/c9764.anibnd.dcx"
+patch = "mod/chr/c9764.anibnd.dcx"
+
+[[builds.steps]]
+do = "merge"
+file = "chr/c9764.behbnd.dcx"
+patch = "mod/chr/c9764.behbnd.dcx"
+
+[[builds.steps]]
+do = "merge"
+file = "chr/c9764.chrbnd.dcx"
+patch = "mod/chr/c9764.chrbnd.dcx"
+
+[[builds.steps]]
+do = "merge"
+file = "chr/c9764_h.texbnd.dcx"
+patch = "mod/chr/c9764_h.texbnd.dcx"
+
+[[builds.steps]]
+do = "merge"
+file = "chr/c9764_l.texbnd.dcx"
+patch = "mod/chr/c9764_l.texbnd.dcx"
+
+[[builds.steps]]
+do = "merge"
+file = "material/allmaterial.matbinbnd.dcx"
+patch = "mod/material/allmaterial.matbinbnd.dcx"
+
+[[builds.steps]]
+do = "merge"
+file = "menu/hi/01_common.sblytbnd.dcx"
+patch = "mod/menu/hi/01_common.sblytbnd.dcx"
+
+[[builds.steps]]
+do = "merge"
+file = "menu/low/01_common.sblytbnd.dcx"
+patch = "mod/menu/low/01_common.sblytbnd.dcx"
+
+[[builds.steps]]
+do = "merge"
+file = "msg/araae/menu_dlc02.msgbnd.dcx"
+patch = "mod/msg/araae/menu_dlc02.msgbnd.dcx"
+
+[[builds.steps]]
+do = "merge"
+file = "msg/deude/menu_dlc02.msgbnd.dcx"
+patch = "mod/msg/deude/menu_dlc02.msgbnd.dcx"
+
+[[builds.steps]]
+do = "merge"
+file = "msg/engus/item.msgbnd.dcx"
+patch = "mod/msg/engus/item.msgbnd.dcx"
+
+[[builds.steps]]
+do = "merge"
+file = "msg/engus/item_dlc02.msgbnd.dcx"
+patch = "mod/msg/engus/item_dlc02.msgbnd.dcx"
+
+[[builds.steps]]
+do = "merge"
+file = "msg/engus/menu_dlc02.msgbnd.dcx"
+patch = "mod/msg/engus/menu_dlc02.msgbnd.dcx"
+
+[[builds.steps]]
+do = "merge"
+file = "msg/frafr/menu_dlc02.msgbnd.dcx"
+patch = "mod/msg/frafr/menu_dlc02.msgbnd.dcx"
+
+[[builds.steps]]
+do = "merge"
+file = "msg/itait/menu_dlc02.msgbnd.dcx"
+patch = "mod/msg/itait/menu_dlc02.msgbnd.dcx"
+
+[[builds.steps]]
+do = "merge"
+file = "msg/jpnjp/item.msgbnd.dcx"
+patch = "mod/msg/jpnjp/item.msgbnd.dcx"
+
+[[builds.steps]]
+do = "merge"
+file = "msg/jpnjp/item_dlc02.msgbnd.dcx"
+patch = "mod/msg/jpnjp/item_dlc02.msgbnd.dcx"
+
+[[builds.steps]]
+do = "merge"
+file = "msg/jpnjp/menu.msgbnd.dcx"
+patch = "mod/msg/jpnjp/menu.msgbnd.dcx"
+
+[[builds.steps]]
+do = "merge"
+file = "msg/jpnjp/menu_dlc02.msgbnd.dcx"
+patch = "mod/msg/jpnjp/menu_dlc02.msgbnd.dcx"
+
+[[builds.steps]]
+do = "merge"
+file = "msg/korkr/menu_dlc02.msgbnd.dcx"
+patch = "mod/msg/korkr/menu_dlc02.msgbnd.dcx"
+
+[[builds.steps]]
+do = "merge"
+file = "msg/polpl/menu_dlc02.msgbnd.dcx"
+patch = "mod/msg/polpl/menu_dlc02.msgbnd.dcx"
+
+[[builds.steps]]
+do = "merge"
+file = "msg/porbr/menu_dlc02.msgbnd.dcx"
+patch = "mod/msg/porbr/menu_dlc02.msgbnd.dcx"
+
+[[builds.steps]]
+do = "merge"
+file = "msg/rusru/item.msgbnd.dcx"
+patch = "mod/msg/rusru/item.msgbnd.dcx"
+
+[[builds.steps]]
+do = "merge"
+file = "msg/rusru/item_dlc02.msgbnd.dcx"
+patch = "mod/msg/rusru/item_dlc02.msgbnd.dcx"
+
+[[builds.steps]]
+do = "merge"
+file = "msg/rusru/menu_dlc02.msgbnd.dcx"
+patch = "mod/msg/rusru/menu_dlc02.msgbnd.dcx"
+
+[[builds.steps]]
+do = "merge"
+file = "msg/spaar/menu_dlc02.msgbnd.dcx"
+patch = "mod/msg/spaar/menu_dlc02.msgbnd.dcx"
+
+[[builds.steps]]
+do = "merge"
+file = "msg/spaes/menu_dlc02.msgbnd.dcx"
+patch = "mod/msg/spaes/menu_dlc02.msgbnd.dcx"
+
+[[builds.steps]]
+do = "merge"
+file = "msg/thath/menu_dlc02.msgbnd.dcx"
+patch = "mod/msg/thath/menu_dlc02.msgbnd.dcx"
+
+[[builds.steps]]
+do = "merge"
+file = "msg/zhocn/menu_dlc02.msgbnd.dcx"
+patch = "mod/msg/zhocn/menu_dlc02.msgbnd.dcx"
+
+[[builds.steps]]
+do = "merge"
+file = "msg/zhotw/menu_dlc02.msgbnd.dcx"
+patch = "mod/msg/zhotw/menu_dlc02.msgbnd.dcx"
+
+[[builds.steps]]
+do = "merge"
+file = "parts/am_m_5070.partsbnd.dcx"
+patch = "mod/parts/am_m_5070.partsbnd.dcx"
+
+[[builds.steps]]
+do = "merge"
+file = "parts/am_m_5071.partsbnd.dcx"
+patch = "mod/parts/am_m_5071.partsbnd.dcx"
+
+[[builds.steps]]
+do = "merge"
+file = "parts/bd_m_10010.partsbnd.dcx"
+patch = "mod/parts/bd_m_10010.partsbnd.dcx"
+
+[[builds.steps]]
+do = "merge"
+file = "parts/bd_m_10010_l.partsbnd.dcx"
+patch = "mod/parts/bd_m_10010_l.partsbnd.dcx"
+
+[[builds.steps]]
+do = "merge"
+file = "parts/bd_m_5070.partsbnd.dcx"
+patch = "mod/parts/bd_m_5070.partsbnd.dcx"
+
+[[builds.steps]]
+do = "merge"
+file = "parts/hd_m_5070.partsbnd.dcx"
+patch = "mod/parts/hd_m_5070.partsbnd.dcx"
+
+[[builds.steps]]
+do = "merge"
+file = "parts/hd_m_5071.partsbnd.dcx"
+patch = "mod/parts/hd_m_5071.partsbnd.dcx"
+
+[[builds.steps]]
+do = "merge"
+file = "parts/hd_m_5072.partsbnd.dcx"
+patch = "mod/parts/hd_m_5072.partsbnd.dcx"
+
+[[builds.steps]]
+do = "merge"
+file = "parts/hd_m_9520.partsbnd.dcx"
+patch = "mod/parts/hd_m_9520.partsbnd.dcx"
+
+[[builds.steps]]
+do = "merge"
+file = "parts/hd_m_9521.partsbnd.dcx"
+patch = "mod/parts/hd_m_9521.partsbnd.dcx"
+
+[[builds.steps]]
+do = "merge"
+file = "parts/hd_m_9522.partsbnd.dcx"
+patch = "mod/parts/hd_m_9522.partsbnd.dcx"
+
+[[builds.steps]]
+do = "merge"
+file = "parts/hd_m_9540.partsbnd.dcx"
+patch = "mod/parts/hd_m_9540.partsbnd.dcx"
+
+[[builds.steps]]
+do = "merge"
+file = "parts/hd_m_9541.partsbnd.dcx"
+patch = "mod/parts/hd_m_9541.partsbnd.dcx"
+
+[[builds.steps]]
+do = "merge"
+file = "parts/hd_m_9542.partsbnd.dcx"
+patch = "mod/parts/hd_m_9542.partsbnd.dcx"
+
+[[builds.steps]]
+do = "merge"
+file = "parts/hd_m_9760.partsbnd.dcx"
+patch = "mod/parts/hd_m_9760.partsbnd.dcx"
+
+[[builds.steps]]
+do = "merge"
+file = "parts/wp_a_1401.partsbnd.dcx"
+patch = "mod/parts/wp_a_1401.partsbnd.dcx"
+
+[[builds.steps]]
+do = "merge"
+file = "parts/wp_a_1401_l.partsbnd.dcx"
+patch = "mod/parts/wp_a_1401_l.partsbnd.dcx"
+
+[[builds.steps]]
+do = "merge"
+file = "parts/wp_a_1402.partsbnd.dcx"
+patch = "mod/parts/wp_a_1402.partsbnd.dcx"
+
+[[builds.steps]]
+do = "merge"
+file = "parts/wp_a_1402_l.partsbnd.dcx"
+patch = "mod/parts/wp_a_1402_l.partsbnd.dcx"
+
+[[builds.steps]]
+do = "merge"
+file = "parts/wp_a_1403.partsbnd.dcx"
+patch = "mod/parts/wp_a_1403.partsbnd.dcx"
+
+[[builds.steps]]
+do = "merge"
+file = "parts/wp_a_1403_l.partsbnd.dcx"
+patch = "mod/parts/wp_a_1403_l.partsbnd.dcx"
+
+[[builds.steps]]
+do = "merge"
+file = "parts/wp_a_1404.partsbnd.dcx"
+patch = "mod/parts/wp_a_1404.partsbnd.dcx"
+
+[[builds.steps]]
+do = "merge"
+file = "parts/wp_a_1404_l.partsbnd.dcx"
+patch = "mod/parts/wp_a_1404_l.partsbnd.dcx"
+
+[[builds.steps]]
+do = "merge"
+file = "parts/wp_a_1405.partsbnd.dcx"
+patch = "mod/parts/wp_a_1405.partsbnd.dcx"
+
+[[builds.steps]]
+do = "merge"
+file = "parts/wp_a_1405_l.partsbnd.dcx"
+patch = "mod/parts/wp_a_1405_l.partsbnd.dcx"
+
+[[builds.steps]]
+do = "merge"
+file = "parts/wp_a_1406.partsbnd.dcx"
+patch = "mod/parts/wp_a_1406.partsbnd.dcx"
+
+[[builds.steps]]
+do = "merge"
+file = "parts/wp_a_1406_l.partsbnd.dcx"
+patch = "mod/parts/wp_a_1406_l.partsbnd.dcx"
+
+[[builds.steps]]
+do = "merge"
+file = "parts/wp_a_1407.partsbnd.dcx"
+patch = "mod/parts/wp_a_1407.partsbnd.dcx"
+
+[[builds.steps]]
+do = "merge"
+file = "parts/wp_a_1407_l.partsbnd.dcx"
+patch = "mod/parts/wp_a_1407_l.partsbnd.dcx"
+
+[[builds.steps]]
+do = "merge"
+file = "parts/wp_a_1408.partsbnd.dcx"
+patch = "mod/parts/wp_a_1408.partsbnd.dcx"
+
+[[builds.steps]]
+do = "merge"
+file = "parts/wp_a_1408_l.partsbnd.dcx"
+patch = "mod/parts/wp_a_1408_l.partsbnd.dcx"
+
+[[builds.steps]]
+do = "merge"
+file = "parts/wp_a_1410.partsbnd.dcx"
+patch = "mod/parts/wp_a_1410.partsbnd.dcx"
+
+[[builds.steps]]
+do = "merge"
+file = "parts/wp_a_1410_l.partsbnd.dcx"
+patch = "mod/parts/wp_a_1410_l.partsbnd.dcx"
+
+[[builds.steps]]
+do = "merge"
+file = "parts/wp_a_1411.partsbnd.dcx"
+patch = "mod/parts/wp_a_1411.partsbnd.dcx"
+
+[[builds.steps]]
+do = "merge"
+file = "parts/wp_a_1411_l.partsbnd.dcx"
+patch = "mod/parts/wp_a_1411_l.partsbnd.dcx"
+
+[[builds.steps]]
+do = "merge"
+file = "parts/wp_a_1413.partsbnd.dcx"
+patch = "mod/parts/wp_a_1413.partsbnd.dcx"
+
+[[builds.steps]]
+do = "merge"
+file = "parts/wp_a_1413_l.partsbnd.dcx"
+patch = "mod/parts/wp_a_1413_l.partsbnd.dcx"
+
+[[builds.steps]]
+do = "merge"
+file = "parts/wp_a_1414.partsbnd.dcx"
+patch = "mod/parts/wp_a_1414.partsbnd.dcx"
+
+[[builds.steps]]
+do = "merge"
+file = "parts/wp_a_1414_l.partsbnd.dcx"
+patch = "mod/parts/wp_a_1414_l.partsbnd.dcx"
+
+[[builds.steps]]
+do = "merge"
+file = "parts/wp_a_1417.partsbnd.dcx"
+patch = "mod/parts/wp_a_1417.partsbnd.dcx"
+
+[[builds.steps]]
+do = "merge"
+file = "parts/wp_a_1417_l.partsbnd.dcx"
+patch = "mod/parts/wp_a_1417_l.partsbnd.dcx"
+
+[[builds.steps]]
+do = "merge"
+file = "parts/wp_a_1418.partsbnd.dcx"
+patch = "mod/parts/wp_a_1418.partsbnd.dcx"
+
+[[builds.steps]]
+do = "merge"
+file = "parts/wp_a_1418_l.partsbnd.dcx"
+patch = "mod/parts/wp_a_1418_l.partsbnd.dcx"
+
+[[builds.steps]]
+do = "merge"
+file = "parts/wp_a_1419.partsbnd.dcx"
+patch = "mod/parts/wp_a_1419.partsbnd.dcx"
+
+[[builds.steps]]
+do = "merge"
+file = "parts/wp_a_1419_l.partsbnd.dcx"
+patch = "mod/parts/wp_a_1419_l.partsbnd.dcx"
+
+[[builds.steps]]
+do = "merge"
+file = "parts/wp_a_1420.partsbnd.dcx"
+patch = "mod/parts/wp_a_1420.partsbnd.dcx"
+
+[[builds.steps]]
+do = "merge"
+file = "parts/wp_a_1420_l.partsbnd.dcx"
+patch = "mod/parts/wp_a_1420_l.partsbnd.dcx"
+
+[[builds.steps]]
+do = "merge"
+file = "parts/wp_a_5002.partsbnd.dcx"
+patch = "mod/parts/wp_a_5002.partsbnd.dcx"
+
+[[builds.steps]]
+do = "merge"
+file = "parts/wp_a_5003.partsbnd.dcx"
+patch = "mod/parts/wp_a_5003.partsbnd.dcx"
+
+[[builds.steps]]
+do = "merge"
+file = "parts/wp_a_5070.partsbnd.dcx"
+patch = "mod/parts/wp_a_5070.partsbnd.dcx"
+
+[[builds.steps]]
+do = "merge"
+file = "parts/wp_a_99700000.partsbnd.dcx"
+patch = "mod/parts/wp_a_99700000.partsbnd.dcx"
+
+[[builds.steps]]
+do = "merge"
+file = "script/976000_battle.luabnd.dcx"
+patch = "mod/script/976000_battle.luabnd.dcx"
+
+[[builds.steps]]
+do = "merge"
+file = "script/976010_logic.luabnd.dcx"
+patch = "mod/script/976010_logic.luabnd.dcx"
+
+[[builds.steps]]
+do = "merge"
+file = "script/976011_logic.luabnd.dcx"
+patch = "mod/script/976011_logic.luabnd.dcx"
+
+[[builds.steps]]
+do = "merge"
+file = "script/976012_logic.luabnd.dcx"
+patch = "mod/script/976012_logic.luabnd.dcx"
+
+[[builds.steps]]
+do = "merge"
+file = "script/976020_battle.luabnd.dcx"
+patch = "mod/script/976020_battle.luabnd.dcx"
+
+[[builds.steps]]
+do = "merge"
+file = "script/976021_battle.luabnd.dcx"
+patch = "mod/script/976021_battle.luabnd.dcx"
+
+[[builds.steps]]
+do = "merge"
+file = "script/976022_battle.luabnd.dcx"
+patch = "mod/script/976022_battle.luabnd.dcx"
+
+[[builds.steps]]
+do = "merge"
+file = "script/976100_battle.luabnd.dcx"
+patch = "mod/script/976100_battle.luabnd.dcx"
+
+[[builds.steps]]
+do = "merge"
+file = "script/976200_battle.luabnd.dcx"
+patch = "mod/script/976200_battle.luabnd.dcx"
+
+[[builds.steps]]
+do = "merge"
+file = "script/talk/m00_00_00_00.talkesdbnd.dcx"
+patch = "mod/script/talk/m00_00_00_00.talkesdbnd.dcx"
+
+[[builds.steps]]
+do = "merge"
+file = "sfx/sfxbnd_commoneffects.ffxbnd.dcx"
+patch = "mod/sfx/sfxbnd_commoneffects.ffxbnd.dcx"
+
+[[builds.steps]]
+do = "merge"
+file = "sfx/sfxbnd_commoneffects_dlc02.ffxbnd.dcx"
+patch = "mod/sfx/sfxbnd_commoneffects_dlc02.ffxbnd.dcx"
+
+[[builds.steps]]
+do = "merge"
+file = "shader/shaderbdle_dlc02.shaderbdlebnd.dcx"
+patch = "mod/shader/shaderbdle_dlc02.shaderbdlebnd.dcx"

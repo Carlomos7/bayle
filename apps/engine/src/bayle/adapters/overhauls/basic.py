@@ -223,9 +223,23 @@ def propose_texts(folder: Path, files: list[str], folders: set[str], game_dir: P
     return out
 
 
+def _nested_dlls(folder: Path, files: list[str], ignored: set[str]) -> list[BasicNative]:
+    """The DLLs in a mod's folders. One that another of them names is most likely loaded by it, so it starts switched
+    off; the player has the last word in the form."""
+    dlls = [f for f in files if f.lower().endswith(".dll") and f.rsplit("/", 1)[-1].lower() not in ignored]
+    code = {f: (folder / f).read_bytes().lower() for f in dlls}
+
+    def named(f: str) -> bool:
+        name = f.rsplit("/", 1)[-1].lower()
+        marks = (name.encode("utf-8"), name.encode("utf-16-le"))
+        return any(m in data for other, data in code.items() if other != f for m in marks)
+
+    return [BasicNative(file=f, load=not named(f)) for f in dlls]
+
+
 def propose(folder: Path, version: str | None = None, game: str = "eldenring", game_dir: Path | None = None) -> Basic:
-    """The form's starting values for a mod folder: its top-level DLLs with no special options, loading after the
-    other DLLs; the settings files beside them kept on updates; message texts (propose_texts); a binder meant for a game path placed there (and the
+    """The form's starting values for a mod folder: its top-level DLLs (when it has none, the ones in its folders: see
+    _nested_dlls) with no special options, loading after the other DLLs; the settings files beside them kept on updates; message texts (propose_texts); a binder meant for a game path placed there (and the
     folder of game copies it was matched in left out)."""
     folder = Path(folder)
     gc = game_config.load(game)
@@ -242,7 +256,7 @@ def propose(folder: Path, version: str | None = None, game: str = "eldenring", g
     texts = propose_texts(folder, files, folders, game_dir)
     return Basic(
         version=version,
-        natives=[BasicNative(file=p.name) for p in dlls],
+        natives=[BasicNative(file=p.name) for p in dlls] or _nested_dlls(folder, files, ignored),
         keep=keep,
         place=place,
         skip=skip,
@@ -439,7 +453,8 @@ def make(
     in_package = any(
         s.do in ("params", "merge", "text") or (s.do == "copy" and s.to.startswith(f"{PACKAGE}/")) for s in steps
     )
-    dlls = [n.file.lower().rsplit("/", 1)[-1] for n in basic.natives]
+    loaded = [n for n in basic.natives if n.load]
+    dlls = [n.file.lower().rsplit("/", 1)[-1] for n in loaded]
     install = Install(
         owned_package_ids=[id] if in_package else [],
         owned_dlls=dlls,
@@ -450,7 +465,7 @@ def make(
                 initializer=Initializer(function=n.initializer) if n.initializer else None,
                 after_enabled_natives=n.after_others,
             )
-            for n in basic.natives
+            for n in loaded
         ],
         package=InstallPackage(id=id, folder=PACKAGE, after_enabled_packages=True) if in_package else None,
     )

@@ -9,8 +9,9 @@
  * shortcut: no cancel hook in BayleApi to close the open install at once, upgrade with a closeInstall member.
  *
  * A download the engine matches to an overhaul (option `matched`, with the Settings switch on) opens the Overhaul sheet
- * (detectedAs 'overhaul', setupId `install:<install id>`); overhaul.ts reads its form and finishes it. A mere hint
- * (`suggested`) stays an ordinary install with a warning: the engine only guesses, and the dialog has no choice to make.
+ * (detectedAs 'overhaul', setupId `install:<install id>`); overhaul.ts reads its form and finishes it. A hint
+ * (`suggested`) is only the engine's guess: every package carries the setupId so the dialog offers both ways, and
+ * likelyOverhaul picks which one starts selected.
  */
 import type { BayleApi } from '../../BayleApi';
 import type { InstallPreview } from '../../types';
@@ -40,6 +41,7 @@ interface EnginePlan {
   contents?: { name: string; group: string; size: number; on: boolean }[];
   library?: { blocked?: boolean };
   option?: 'plain' | 'suggested' | 'matched' | 'refused';
+  overhaul?: { refusal?: string } | null;
   root?: string;
   unpacked?: string;
 }
@@ -58,12 +60,16 @@ function toPreview(source: string, plan: EnginePlan, overhaulOn: boolean, instal
   if (plan.id_taken) warnings.push(`Another mod in this profile already uses the id "${plan.id}".`);
   if (plan.already_listed?.length) warnings.push('This mod is already in the profile, so installing updates it.');
   if (plan.library?.blocked) warnings.push("A shared copy of this mod can't be updated from here.");
-  if (plan.option === 'suggested' || (plan.option === 'matched' && !overhaulOn)) warnings.push('This download looks like an overhaul. It installs as an ordinary mod here.');
-  const overhaul = plan.option === 'matched' && overhaulOn && !!installId;
+  if (plan.option === 'refused' && plan.overhaul?.refusal) warnings.push(plan.overhaul.refusal);
+  const offered = overhaulOn && !!installId;
+  const overhaul = plan.option === 'matched' && offered;
+  const choice = plan.kind === 'package' && offered && (plan.option === 'suggested' || plan.option === 'plain');
+  if (!overhaul && !choice && (plan.option === 'suggested' || plan.option === 'matched')) warnings.push('This download looks like an overhaul, but it installs as an ordinary mod: "Install overhauls with Bayle" is off in Settings, or it has no game files to merge.');
   return {
     source,
     detectedAs: overhaul ? 'overhaul' : plan.kind === 'native' ? 'native' : 'package',
-    ...(overhaul ? { setupId: `install:${installId}` } : {}),
+    ...(overhaul || choice ? { setupId: `install:${installId}` } : {}),
+    ...(choice && plan.option === 'suggested' ? { likelyOverhaul: true } : {}),
     name: plan.name,
     // shortcut: the engine reads no version from a download, shown empty until it does.
     items: (plan.contents ?? []).map((c) => ({ path: c.name, what: WHAT[c.group] ?? c.group, include: c.on, size: bytes(c.size) })),

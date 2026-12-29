@@ -623,6 +623,7 @@ export function createMockApi(engine?: MockEngine): BayleApi {
     // Alternates between a plain mod and an overhaul so both install paths can be tried in the mock.
     async pickFile(opts) { await latency(); if (opts.title.toLowerCase().includes('save')) return 'C:\\Users\\you\\Downloads\\ER0000_friend.sl2'; picks += 1; return picks % 2 ? 'C:\\Users\\you\\Downloads\\GrandMerchant-1.3.zip' : 'C:\\Users\\you\\Downloads\\NightreignRevive-1.4.zip'; },
     async pickFolder() { await latency(); return 'D:\\Mods\\NewFolder'; },
+    onFileDrop: () => () => {},
     async openPath() { await latency(); },
     async openUrl(url) { window.open(url, '_blank', 'noopener'); },
     async windowControl() { /* the mock runs in a browser tab */ },

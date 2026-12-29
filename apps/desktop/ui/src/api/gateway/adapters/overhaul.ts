@@ -47,7 +47,7 @@ const OP = {
 
 type S = components['schemas'];
 // The contract types the form's rows, setup and choices as dicts, so these four stay hand-written (mod_configs.py, basic.py).
-interface EngineNative { file: string; load_early: boolean; initializer: string | null; after_others: boolean }
+interface EngineNative { file: string; load_early: boolean; initializer: string | null; after_others: boolean; load?: boolean }
 interface EngineFile { file: string; kind: string; action: string; choices: string[]; target: string }
 interface EngineText { file: string; table: string; tables?: string[] }
 interface EngineSetup { config: { id: string; label: string; basic?: { version?: string | null } | null }; verified: boolean; level: string; folder: string | null; path: string | null; sha: string | null }
@@ -95,7 +95,7 @@ function engineAction(r: EngineFile, a: FileAction, target?: string): string {
 }
 
 const formOf = (s: OverhaulSetup, ctx: Pick<Ctx, 'rows' | 'texts'>): SetupForm => ({
-  natives: s.dlls.map((d) => ({ file: d.name, load_early: d.loadEarly, initializer: d.initFunction || null, after_others: d.loadAfterOthers })),
+  natives: s.dlls.map((d) => ({ file: d.name, load_early: d.loadEarly, initializer: d.initFunction || null, after_others: d.loadAfterOthers, load: d.load ?? true })),
   files: Object.fromEntries(ctx.rows.map((r) => {
     const f = s.files.find((x) => x.path === r.file);
     return [r.file, engineAction(r, f ? f.action : actionOf(r), f?.target)];
@@ -110,7 +110,7 @@ function toSetup(id: string, name: string, version: string, folder: string, form
     // shortcut: the engine gives no save date, so a saved setup says only that it was saved.
     savedOn: saved ? 'earlier' : null,
     gameDir: folder,
-    dlls: form.natives.map((n) => ({ name: n.file, loadEarly: n.load_early, loadAfterOthers: n.after_others, initFunction: n.initializer ?? '' })),
+    dlls: form.natives.map((n) => ({ name: n.file, loadEarly: n.load_early, loadAfterOthers: n.after_others, initFunction: n.initializer ?? '', load: n.load ?? true })),
     files: [
       ...form.files.map((r) => ({ path: r.file, what: WHAT[r.kind] ?? r.kind, action: actionOf(r), ...(r.action === 'place' ? { target: r.target } : {}) })),
       ...form.texts.map((t) => ({ path: t.file, what: 'menu text', action: 'text' as const })),
@@ -136,11 +136,12 @@ export function overhaulApi(gateway: Gateway, downloads: Map<string, Held>): Par
     const held = [...downloads.values()].find((h) => h.installId === installId);
     if (!held || held.profile !== profileId) throw refuse('unknown_install', 'The download was closed. Read it again.');
     const p = await call<EnginePreview>(OP.preview, { install_id: installId, name: held.plan.name });
-    // shortcut: the engine's lines and notes have no place in the sheet; only its refusals show, as a mismatch the player can't install past.
+    // Refusals show as a mismatch the player can't install past.
     const recipe: Recipe | undefined = p.refusals.length || p.mode === 'matched'
       ? { source: p.editable ? 'yours' : 'bundled', forVersion: '', base: 'unknown', check: p.refusals.length ? 'mismatch' : 'match', ...(p.refusals.length ? { differences: p.refusals } : {}) }
       : undefined;
-    return keep(id, { profile: profileId, rows: p.files, texts: p.texts, download: held }, toSetup(id, held.plan.name, '', held.plan.unpacked ?? held.plan.root ?? '', p, false, recipe));
+    const setup = toSetup(id, held.plan.name, '', held.plan.unpacked ?? held.plan.root ?? '', p, false, recipe);
+    return keep(id, { profile: profileId, rows: p.files, texts: p.texts, download: held }, { ...setup, plan: [...p.lines, ...p.notes] });
   }
 
   function ofForm(id: string, profileId: string, f: EngineForm, ctx: Pick<Ctx, 'edit' | 'mod'>, name: string): OverhaulSetup {

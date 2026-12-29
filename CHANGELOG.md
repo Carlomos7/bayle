@@ -5,6 +5,26 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## Unreleased
+
+### Added
+
+- Installing a mod asks how it should go in: merged as an overhaul or as a normal mod. Downloads that look like an
+  overhaul start on merging.
+- Nightreign Movement 0.8.5 LITE, with the Revive it includes, installs without any setup, merged with your other mods.
+- The overhaul setup finds DLLs in a mod's folders, and lets you choose which ones load.
+- Overhaul configs: `fill` on a `copy` step writes full paths into a settings file.
+- Drop a mod (.zip, .7z, .rar, .dll or a folder) anywhere on the window to install it.
+
+### Changed
+
+- "Install overhauls with Bayle" is on by default.
+
+### Fixed
+
+- Player animation files that add a second file under a name the game already uses merge instead of being refused.
+- Elden Ring 1.17.2 is known, so checks no longer say they may be out of date.
+
 ## [6.0.0](https://github.com/Carlomos7/bayle/releases/tag/v6.0.0) (2026-11-02)
 
 Bayle 6 leaves beta: the same app as 6.0.0-beta.1, now on the Stable channel too. The release notes are

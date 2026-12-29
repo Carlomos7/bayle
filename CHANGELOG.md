@@ -5,6 +5,38 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [6.2.0](https://github.com/Carlomos7/bayle/releases/tag/v6.2.0) (2026-12-29)
+
+The release notes are `apps/desktop/release-notes/6.2.0.md`.
+
+### Added
+
+- Installing is one screen: the plan, Install, and the choice between a normal mod and an overhaul under Advanced.
+- DLL load order is taken from a download's example profile and its "load a.dll before b.dll" notes.
+- A notice when me3 has an update, with a button that runs its updater.
+- Profile settings: memory, online play, Arxan, memory patch and save file name. A warning for a memory size below
+  me3's default, and the failed-archive warning now comes while the game starts.
+- Game folder page: ReShade, ERSS and GPC-Upscaler with their versions, last load and problems. Read only.
+- Downloads with their own installer are named as such.
+
+### Changed
+
+- Overhaul installs are always offered; the setting is gone.
+- Hover, press and pointer feedback across the app, and a smoother drop overlay.
+
+### Fixed
+
+- DLLs that name each other, or are there twice, no longer all start switched off.
+- Settings files beside a nested DLL are kept on an update.
+- Profile changes are refused while the game runs, and interrupted changes are recovered in every profile.
+- A failed update check says so. The merged-data chip follows the real build state.
+- Renaming a mod, Edit as text and Clear cache work.
+- me3's release check no longer fails when Windows holds an expired intermediate certificate.
+
+### Removed
+
+- Controls that did nothing: delete character, compare setups, Steam shortcuts, the days limits for logs and backups.
+
 ## [6.1.0](https://github.com/Carlomos7/bayle/releases/tag/v6.1.0) (2026-12-28)
 
 The release notes are `apps/desktop/release-notes/6.1.0.md`.

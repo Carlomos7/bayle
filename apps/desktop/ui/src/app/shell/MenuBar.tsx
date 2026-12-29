@@ -19,7 +19,8 @@ const PAGES: { id: PageId; label: string; kbd: string }[] = [
   { id: 'merge', label: 'Merge', kbd: 'Ctrl 3' },
   { id: 'configs', label: 'Mod Configs', kbd: 'Ctrl 4' },
   { id: 'activity', label: 'Activity', kbd: 'Ctrl 5' },
-  { id: 'settings', label: 'Settings', kbd: 'Ctrl 6' },
+  { id: 'game', label: 'Game folder', kbd: 'Ctrl 6' },
+  { id: 'settings', label: 'Settings', kbd: 'Ctrl 7' },
 ];
 
 function MenuButton({ label, items }: { label: string; items: MenuEntry[] }) {

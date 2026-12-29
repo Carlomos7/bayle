@@ -40,8 +40,8 @@ export function EntryRow({ entry: a, game, showGame, open, first, last, onToggle
 
   return (
     <div role="button" tabIndex={0} aria-expanded={open} data-activity-row data-kind={a.kind} onClick={onToggle} onKeyDown={onKey}
-      className={cn('group relative grid min-h-[58px] cursor-pointer grid-cols-[30px_minmax(0,1fr)_auto_auto_18px] items-center gap-3.5 border-b border-line py-2 pr-3.5 pl-4 hover:bg-[color-mix(in_srgb,var(--t1)_2.5%,var(--panel))] max-[820px]:grid-cols-[30px_minmax(0,1fr)_auto_18px]',
-        open && 'bg-[color-mix(in_srgb,var(--t1)_4%,var(--panel))]', last && !open && 'border-b-0')}>
+      className={cn('group relative grid min-h-[58px] cursor-pointer grid-cols-[30px_minmax(0,1fr)_auto_auto_18px] items-center gap-3.5 border-b border-line py-2 pr-3.5 pl-4 hover:bg-[color-mix(in_srgb,var(--t1)_3.5%,var(--panel))] max-[820px]:grid-cols-[30px_minmax(0,1fr)_auto_18px]',
+        open && 'bg-[color-mix(in_srgb,var(--t1)_4%,var(--panel))] hover:bg-[color-mix(in_srgb,var(--t1)_6%,var(--panel))]', last && !open && 'border-b-0')}>
       {/* the rail joining icons within a day */}
       {!(first && last) && <span aria-hidden className={cn('absolute left-[30px] w-px bg-line', first ? 'top-1/2 bottom-0' : last ? 'top-0 bottom-1/2' : 'top-0 bottom-0')} />}
       <span className={cn('relative z-[1] grid size-[30px] place-items-center rounded-full shadow-[0_0_0_3px_var(--panel)] [&>svg]:size-3.5', KIND[a.kind].tint,

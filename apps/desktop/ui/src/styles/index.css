@@ -167,7 +167,13 @@
     -webkit-font-smoothing: antialiased;
     overflow: hidden;
   }
-  button { cursor: default; }
+  /* Anything clickable: pointer, and a --press wash while held. :where() keeps utilities (cursor-grab…) on top. */
+  :where(button, [role="button"], [role="tab"], [role="radio"], [role="checkbox"], [role="switch"], [role^="menuitem"], [role="option"], a[href], summary, select,
+    input[type="checkbox"], input[type="radio"], label:has([type="checkbox"], [type="radio"], [role="checkbox"], [role="switch"]):not(:has(:disabled))) { cursor: pointer; }
+  :where(button, [role="button"], [role="tab"], [role="radio"], [role="checkbox"], [role="switch"], [role^="menuitem"], [role="option"], a[href], summary, select, input):where(:disabled, [aria-disabled="true"], [data-disabled]:not([data-disabled="false"])) { cursor: not-allowed; }
+  /* a row does not wash when the press is on a control inside it */
+  :where(button, [role="button"], [role="tab"], [role="radio"], [role="checkbox"], [role="switch"], [role^="menuitem"], [role="option"], a[href], summary, select,
+    label:has([type="checkbox"], [type="radio"], [role="checkbox"], [role="switch"]):not(:has(:disabled))):where(:not(:disabled, [aria-disabled="true"], [data-disabled]:not([data-disabled="false"]))):active:not(:has(:is(button, a, [role="button"], select):active)) { box-shadow: inset 0 0 0 100vmax var(--press); }
   :focus-visible { outline: 2px solid var(--focus); outline-offset: 1px; border-radius: 2px; }
   ::selection { background: var(--accent-soft); }
   * { scrollbar-width: thin; scrollbar-color: var(--line2) transparent; }

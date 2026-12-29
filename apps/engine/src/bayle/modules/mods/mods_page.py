@@ -386,7 +386,9 @@ class ModsService:
         return entry
 
     def _idle(self) -> None:
-        """A change to a profile waits for the running job (it holds the folder)."""
+        """A change to a profile waits for the running job (it holds the folder) and for the game (it has them open)."""
+        if self._jobs.game_running:
+            raise Busy("Close the game first, then change your mods.", {"reason": "game_running"})
         if self._jobs.busy:
             raise Busy("Wait for the current job to finish.", {"reason": "job"})
 

@@ -19,6 +19,7 @@ interface UiState {
   seenTips: string[];
   setOnboarded: (v: boolean) => void;
   dismissTip: (key: string) => void;
+  showTips: () => void;
   setGame: (g: GameId) => void;
   setLaunchMode: (m: LaunchMode) => void;
   addFailure: () => void;
@@ -31,12 +32,13 @@ export const useUi = create<UiState>()(
     (set) => ({
       gameId: 'er',
       launchMode: 'Profile',
-      unseenFailures: 2,
+      unseenFailures: 0,
       commandOpen: false,
       onboarded: false,
       seenTips: [],
       setOnboarded: (onboarded) => set({ onboarded }),
       dismissTip: (key) => set((s) => ({ seenTips: s.seenTips.includes(key) ? s.seenTips : [...s.seenTips, key] })),
+      showTips: () => set({ seenTips: [] }),
       setGame: (gameId) => set({ gameId }),
       setLaunchMode: (launchMode) => set({ launchMode }),
       addFailure: () => set((s) => ({ unseenFailures: s.unseenFailures + 1 })),

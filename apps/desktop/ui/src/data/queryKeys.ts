@@ -3,6 +3,9 @@ import type { BackendEvent } from '@/api';
 /** One place for cache keys, so invalidation can't drift. */
 export const qk = {
   appInfo: ['appInfo'] as const,
+  me3Update: ['me3Update'] as const,
+  gameFolder: ['gameFolder'] as const,
+  profileOptions: (profileId: string) => ['profileOptions', profileId] as const,
   games: ['games'] as const,
   profiles: (gameId: string) => ['profiles', gameId] as const,
   profile: (profileId: string) => ['profile', profileId] as const,

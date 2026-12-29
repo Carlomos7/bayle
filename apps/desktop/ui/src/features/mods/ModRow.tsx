@@ -84,7 +84,7 @@ export function ModRow({ mod: m, order, checked, active, dragDisabled, onCheck, 
             <b className={cn('mod-name max-w-full truncate text-emphasis font-semibold', namedByFile(m) && 'font-mono text-body')}>{m.name}</b>
             {m.kind === 'native' && !namedByFile(m) && <code className="shrink-0 bg-transparent px-0 text-caption text-t3" title="The DLL file me3 loads">{dllFile(m)}</code>}
             {m.tags.map((t) => <Tag key={t.label} tone={t.tone}>{t.label}</Tag>)}
-            {FEATURES.modVersions && m.update && <button type="button" onClick={(e) => { e.stopPropagation(); c.openPanel(m.id, 'update'); }} title={`${m.update.version} is out. See what it changes.`}><Tag tone="info">{m.update.version} available</Tag></button>}
+            {FEATURES.modVersions && m.update && <button type="button" onClick={(e) => { e.stopPropagation(); c.openPanel(m.id, 'update'); }} title={`${m.update.version} is out. See what it changes.`} className="rounded-xs hover:brightness-125"><Tag tone="info">{m.update.version} available</Tag></button>}
           </div>
           <div className={cn('mod-line truncate text-xs text-t3', st.lineTone === 'warn' && 'text-warn', st.lineTone === 'bad' && 'text-bad')}>{st.line}</div>
         </div>

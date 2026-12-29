@@ -47,7 +47,7 @@ function CommandGroup({ className, ...props }: React.ComponentProps<typeof Comma
   return <CommandPrimitive.Group data-slot="command-group" className={cn('[&_[cmdk-group-heading]]:px-2.5 [&_[cmdk-group-heading]]:pt-2 [&_[cmdk-group-heading]]:pb-1 [&_[cmdk-group-heading]]:text-micro [&_[cmdk-group-heading]]:font-semibold [&_[cmdk-group-heading]]:tracking-[.08em] [&_[cmdk-group-heading]]:text-t3 [&_[cmdk-group-heading]]:uppercase', className)} {...props} />;
 }
 function CommandItem({ className, ...props }: React.ComponentProps<typeof CommandPrimitive.Item>) {
-  return <CommandPrimitive.Item data-slot="command-item" className={cn("flex h-9 cursor-default items-center gap-2.5 rounded-xs px-2.5 text-body outline-hidden select-none data-[selected=true]:bg-press [&_svg:not([class*='size-'])]:size-4 [&_svg]:text-t3", className)} {...props} />;
+  return <CommandPrimitive.Item data-slot="command-item" className={cn("flex h-9 items-center gap-2.5 rounded-xs px-2.5 text-body outline-hidden select-none data-[selected=true]:bg-press [&_svg:not([class*='size-'])]:size-4 [&_svg]:text-t3", className)} {...props} />;
 }
 function CommandShortcut({ className, ...props }: React.ComponentProps<'span'>) { return <span data-slot="command-shortcut" className={cn('ml-auto truncate text-xs text-t3', className)} {...props} />; }
 

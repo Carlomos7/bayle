@@ -164,6 +164,8 @@ export interface Profile extends ProfileSummary {
   onlineAccepted: boolean;
   /** An overhaul installer changed this profile. */
   installer?: InstallerFootprint;
+  /** The memory the profile gives the game (MB), when that is too little. */
+  lowMemoryMb?: number;
   /** Packages first, then natives, each in load order. */
   mods: Mod[];
 }
@@ -202,6 +204,8 @@ export interface InstallPreview {
   setupId?: SetupId;
   /** A package that looks like an overhaul, so merging it is the suggested choice. */
   likelyOverhaul?: boolean;
+  /** What Bayle sets up for it by itself, in sentences (load order). */
+  notes?: string[];
   warnings: string[];
 }
 
@@ -687,13 +691,42 @@ export interface AppInfo {
   me3Version: string;
   /** The engine this app is talking to: "5.0.2, contract 1". */
   engine?: string;
-  me3Latest?: string;
   update?: { version: string; channel: string };
   platform: string;
   dataFolder: string;
 }
 
 /* ------------------------------------------------------------------ live status + events */
+
+/** What me3's release page says. checked false: it could not be asked, so nothing is known. */
+export interface Me3Update { installed: string | null; latest: string | null; update: boolean; checked: boolean }
+
+/** ReShade or an upscaler in the game's own folder. */
+export interface GameTool {
+  key: string;
+  name: string;
+  version: string | null;
+  files: string[];
+  /** When its own log was last written; absent when it never loaded. */
+  lastLoaded?: Date;
+  /** Sentences. */
+  problems: string[];
+}
+export interface GameFolder { folder: string; tools: GameTool[] }
+
+/** On, off, or left to me3. */
+export type Tri = 'default' | 'on' | 'off';
+/** me3's own options in a profile. */
+export interface ProfileOptions {
+  savefile: string;
+  startOnline: Tri;
+  disableArxan: Tri;
+  memPatch: Tri;
+  /** MB; 0: me3's default. */
+  heapMb: number;
+  heapApplies: boolean;
+  heapShown: boolean;
+}
 
 export type StatusState = 'ready' | 'busy' | 'running' | 'warn';
 

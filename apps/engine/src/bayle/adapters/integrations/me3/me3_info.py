@@ -3,9 +3,13 @@ Every call is bounded by a timeout and never raises for a missing or broken me3.
 
 from __future__ import annotations
 
+import contextlib
 import json
+import os
 import re
+import ssl
 import subprocess
+import sys
 import urllib.request
 from pathlib import Path
 
@@ -109,13 +113,26 @@ def me3_info(me3: Path | str | None) -> dict:
         return {}
 
 
+def _tls() -> ssl.SSLContext:
+    """Trust Windows' root certificates only. Python also loads the intermediates Windows has collected, and one that
+    has expired there (ISRG Root X2, which signs GitHub's) fails a connection every other program accepts."""
+    if sys.platform != "win32":
+        return ssl.create_default_context()
+    ctx = ssl.SSLContext(ssl.PROTOCOL_TLS_CLIENT)
+    for cert, encoding, trust in ssl.enum_certificates("ROOT"):
+        if encoding == "x509_asn" and (trust is True or ssl.Purpose.SERVER_AUTH.oid in trust):
+            with contextlib.suppress(ssl.SSLError):
+                ctx.load_verify_locations(cadata=cert)
+    return ctx
+
+
 def latest_release(url: str = RELEASES_LATEST, timeout: float = 6.0) -> dict | None:
     """{'version': '0.13.0', 'url': html_url} from a GitHub releases/latest endpoint, or None when offline."""
     try:
         req = urllib.request.Request(
             url, headers={"User-Agent": "Roundtable Souls", "Accept": "application/vnd.github+json"}
         )
-        with urllib.request.urlopen(req, timeout=timeout) as r:
+        with urllib.request.urlopen(req, timeout=timeout, context=_tls()) as r:
             doc = json.loads(r.read().decode("utf-8"))
         v = parse_version(str(doc.get("tag_name") or doc.get("name") or ""))
         if not v:
@@ -128,6 +145,29 @@ def latest_release(url: str = RELEASES_LATEST, timeout: float = 6.0) -> dict | N
         return {"version": v, "url": doc.get("html_url") or "", "assets": assets}
     except Exception:
         return None
+
+
+def start_update(me3: Path | str) -> bool:
+    """me3's own updater: it downloads its installer and opens it for the player. False when it opened none."""
+    try:
+        out = subprocess.run(
+            [str(me3), "update"],
+            capture_output=True,
+            text=True,
+            encoding="utf-8",
+            errors="replace",
+            timeout=300,
+            creationflags=_no_window(),
+        )
+    except OSError, subprocess.TimeoutExpired:
+        return False
+    return out.returncode == 0 and "New version is available" in strip_ansi(out.stdout or "")
+
+
+def boot_cache() -> list[Path]:
+    """The decrypted archive indexes me3 keeps for its boot boost (it makes them again on the next launch)."""
+    root = os.environ.get("LOCALAPPDATA")
+    return sorted((Path(root) / "garyttierney" / "me3" / "cache").glob("*.bhd.zz")) if root else []
 
 
 def update_available(installed: str | None, latest: str | None) -> bool:

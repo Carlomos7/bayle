@@ -4,8 +4,7 @@
  *
  * Moving the Profiles folder is its own pair (checkMoveProfiles, moveProfiles: settings_check_relocate + the relocate job).
  * Not connected (they reject with not_wired): Shared mods, Backups folder, Logs folder and Settings file (the engine's
- * rename-layout operations are not on the gateway allowlist yet),
- * clearBootBoostCache (no engine route) (checkForUpdates is adapters/appInfo.ts).
+ * rename-layout operations are not on the gateway allowlist yet) (checkForUpdates is adapters/appInfo.ts).
  */
 import { awaitJob } from '@/data/engine';
 import type { BayleApi } from '../../BayleApi';
@@ -20,6 +19,8 @@ import { runJob, said } from './modsCommon';
 const OP = { activity: 'activity', undo: 'activity_undo', settings: 'settings', set: 'settings_set', folder: 'settings_folder', defaults: 'settings_defaults', checkRelocate: 'settings_check_relocate', relocate: 'settings_relocate' } as const;
 
 const notWired = (what: string) => new GatewayError({ code: 'not_wired', message: `This part of Bayle isn't connected to the engine yet (${what}).` });
+
+const otherGame = () => new GatewayError({ code: 'other_game', message: 'Switch to that game first, then change this.' });
 
 /* ------------------------------------------------------------------ engine shapes (modules/settings/models.py LauncherSettings, routers/settings.py) */
 
@@ -146,10 +147,10 @@ export function settingsAdapter(gateway: Gateway): Partial<BayleApi> {
         else if (g === 'logs' && f === 'keepDays') writeLocal({ logKeepDays: v as LocalPrefs['logKeepDays'] });
         else if (g === 'saves' && f === 'repairAfterQuit') {
           // shortcut: the engine saves this for the current game only; switching game first is the way to set another.
-          if (game !== p.game) throw notWired('repair after quitting for another game');
+          if (game !== p.game) throw otherGame();
           await set('play_repair_after', v);
         } else if (g === 'paths' && f === 'games') {
-          if (game !== p.game) throw notWired('the game folder of another game');
+          if (game !== p.game) throw otherGame();
           await set('game_exe', v);
         } else if (g === 'updates' && f === 'channel' && gateway.app?.setChannel) await gateway.app.setChannel(v as 'stable' | 'beta');
         else if (g === 'paths' && f in PATH_KEYS) await set(PATH_KEYS[f as keyof typeof PATH_KEYS], v);
@@ -173,7 +174,7 @@ export function settingsAdapter(gateway: Gateway): Partial<BayleApi> {
     },
 
     // shortcut: the cache is me3's own and the engine neither knows where me3 keeps it nor has a route to clear it; needs that read of me3 first.
-    async clearBootBoostCache() { throw notWired('clearBootBoostCache'); },
+    async clearBootBoostCache() { await gateway.call('settings_clear_boot_cache', {}); },
 
     /** activity_undo takes the entry's whole `undo` record as `expect`; the engine refuses it as stale when it changed meanwhile. */
     async undo(entryId) {

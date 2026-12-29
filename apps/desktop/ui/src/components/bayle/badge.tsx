@@ -33,7 +33,7 @@ const toneChip: Record<StatusTone, string> = {
 
 /** A state, never a verb: Ready, Overridden, Missing, Off. The dot is a second cue besides colour. */
 export function StatusChip({ tone, children, onClick, title }: { tone: StatusTone; children: ReactNode; onClick?: () => void; title?: string }) {
-  const cls = cn('inline-flex h-[22px] items-center gap-1.5 whitespace-nowrap rounded-xs pr-2.5 pl-2 text-xs font-medium', toneChip[tone], onClick && 'cursor-pointer hover:brightness-110');
+  const cls = cn('inline-flex h-[22px] items-center gap-1.5 whitespace-nowrap rounded-xs pr-2.5 pl-2 text-xs font-medium', toneChip[tone], onClick && 'hover:shadow-[inset_0_0_0_1px_currentColor]');
   const dot = <span className={cn('size-1.5 shrink-0 rounded-full', tone === 'off' ? 'shadow-[inset_0_0_0_1.5px_currentColor]' : 'bg-current')} />;
   return onClick
     ? <button type="button" className={cls} onClick={onClick} title={title}>{dot}{children}</button>

@@ -21,7 +21,7 @@ export function ThemePicker({ value, onChange }: { value: ThemeName; onChange: (
         return (
           <button key={t.value} type="button" role="radio" aria-checked={on} onClick={() => onChange(t.value)}
             className={cn('flex flex-col gap-[7px] rounded-lg border p-1.5 pb-2 text-left text-ui transition-colors',
-              on ? 'border-accent font-[550] text-t1 shadow-[0_0_0_1px_var(--accent)]' : 'border-line2 text-t2 hover:border-t1/28')}>
+              on ? 'border-accent font-[550] text-t1 shadow-[0_0_0_1px_var(--accent)] hover:bg-hover' : 'border-line2 text-t2 hover:border-t1/28')}>
             <span className="relative block h-[58px] overflow-hidden rounded-sm border border-[rgb(128_128_128/.18)]" style={{ background: t.bg }}>
               <span className="absolute inset-y-0 left-0 w-4" style={{ background: t.panel }} />
               <span className="absolute top-3 right-2.5 left-6 h-[7px] rounded-xs opacity-55" style={{ background: t.text }} />

@@ -8,6 +8,7 @@ export type HealthFix =
   | { kind: 'mod'; modId: string }
   | { kind: 'takeOver' }
   | { kind: 'moveIn' }
+  | { kind: 'memory' }
   | { kind: 'turnOff'; modIds: string[] };
 
 export interface HealthItem {
@@ -47,6 +48,7 @@ export function profileHealth(game: Game | undefined, profile: Profile | undefin
   const open = build?.dropped.filter((d) => !d.accepted) ?? [];
   if (open.length) items.push({ id: 'dropped', tone: 'bad', title: `${open.length} change${open.length === 1 ? '' : 's'} left out of the merge`, detail: open.map((d) => `${profile.mods.find((m) => m.id === d.modId)?.name}: ${d.what}`).join('; ') + '. They are not in the game even though the mod is on.', fix: { kind: 'merge' }, fixLabel: 'See what and why' });
   profile.mods.filter((m) => m.missing).forEach((m) => items.push({ id: `missing:${m.id}`, tone: 'bad', title: `${m.name}'s folder is missing`, detail: `${m.folder} is not there, so Launch leaves it out.`, fix: { kind: 'mod', modId: m.id }, fixLabel: 'Install again or remove' }));
+  if (profile.lowMemoryMb) items.push({ id: 'memory', tone: 'warn', title: 'This profile gives the game too little memory', detail: `It sets ${profile.lowMemoryMb.toLocaleString()} MB. With less than me3's own default the DLC can fail to load.`, fix: { kind: 'memory' }, fixLabel: "Use me3's default" });
   if (profile.installer) items.push({ id: 'installer', tone: 'warn', title: `${profile.installer.name} was set up by its own installer`, detail: "Bayle can't update or undo it until you take it over.", fix: { kind: 'takeOver' }, fixLabel: 'Take over' });
   if (profile.outsidePath) items.push({ id: 'outside', tone: 'info', title: "This profile is outside Bayle's folder", detail: `${profile.outsidePath}. Moving it in keeps its mods together and every change undoable.`, fix: { kind: 'moveIn' }, fixLabel: 'Move in' });
   const needs = items.filter((i) => i.tone !== 'info');

@@ -28,7 +28,7 @@ export function ActivityToolbar({ entries, games, filter, onFilter, ref }: Props
       </Select>
       <button type="button" aria-pressed={filter.failed} onClick={() => onFilter({ failed: !filter.failed })}
         className={cn('inline-flex h-[34px] items-center gap-1.5 rounded-lg border px-3 text-ui [&_svg]:size-3.5',
-          filter.failed ? 'border-bad/45 bg-bad-bg font-semibold text-bad' : 'border-line bg-t1/4 text-t2 hover:text-t1')}>
+          filter.failed ? 'border-bad/45 bg-bad-bg font-semibold text-bad hover:border-bad' : 'border-line bg-t1/4 text-t2 hover:border-line2 hover:bg-t1/8 hover:text-t1')}>
         <XCircle />Failed<span className={cn('text-caption tabular-nums', filter.failed ? 'text-bad' : 'text-t4')}>{failCount}</span>
       </button>
     </Toolbar>

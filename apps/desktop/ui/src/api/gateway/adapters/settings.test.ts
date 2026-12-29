@@ -94,7 +94,7 @@ describe('settings over the engine', () => {
     await settle();
     await api.updateSettings({ saves: { repairAfterQuit: { eldenring: true } }, paths: { games: { eldenring: 'E:\\ER\\eldenring.exe' } } } as never);
     expect(asked(t, 'settings_set')).toEqual([{ key: 'play_repair_after', value: true }, { key: 'game_exe', value: 'E:\\ER\\eldenring.exe' }]);
-    await expect(api.updateSettings({ saves: { repairAfterQuit: { nightreign: false } } } as never)).rejects.toMatchObject({ code: 'not_wired' });
+    await expect(api.updateSettings({ saves: { repairAfterQuit: { nightreign: false } } } as never)).rejects.toMatchObject({ code: 'other_game' });
     off();
   });
 
@@ -111,11 +111,10 @@ describe('settings over the engine', () => {
     off();
   });
 
-  it('leaves folder changes as a plain setting and the boot boost cache not connected', async () => {
+  it('leaves folder changes as a plain setting', async () => {
     const { t, api, off } = setup(settingsReplies);
     await settle();
     await expect(api.updateSettings({ paths: { profiles: 'D:\\profiles' } })).rejects.toMatchObject({ code: 'not_wired' });
-    await expect(api.clearBootBoostCache()).rejects.toMatchObject({ code: 'not_wired' });
     expect(asked(t, 'settings_set')).toEqual([]);
     off();
   });

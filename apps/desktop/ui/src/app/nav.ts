@@ -1,9 +1,9 @@
 import { useCallback, useEffect, useRef } from 'react';
 import { useNavigate, useRouterState, useSearch } from '@tanstack/react-router';
 
-export type PageId = 'mods' | 'saves' | 'merge' | 'configs' | 'activity' | 'settings';
-/** In the order people reach for them; Ctrl+1…6 follow this order. */
-export const PAGE_IDS: PageId[] = ['mods', 'saves', 'merge', 'configs', 'activity', 'settings'];
+export type PageId = 'mods' | 'saves' | 'merge' | 'configs' | 'activity' | 'game' | 'settings';
+/** In the order people reach for them; Ctrl+1…7 follow this order. */
+export const PAGE_IDS: PageId[] = ['mods', 'saves', 'merge', 'configs', 'activity', 'game', 'settings'];
 
 /** The page in view, from the router's location. */
 export function usePage(): PageId {

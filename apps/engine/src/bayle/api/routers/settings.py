@@ -135,6 +135,34 @@ def me3(s: Settings, _q: Annotated[NoParams, Query()]) -> Me3Version:
     return Me3Version(version=s.me3_version())
 
 
+class Me3Update(Result):
+    version: str | None
+    latest: str | None
+    update: bool
+    checked: bool  # False: GitHub could not be asked, so "no update" is not known
+
+
+@router.get("/me3_update", name="settings_me3_update")
+def me3_update(s: Settings, _q: Annotated[NoParams, Query()]) -> Me3Update:
+    return Me3Update(**vars(s.me3_update()))
+
+
+@router.post("/update_me3", name="settings_update_me3")
+def update_me3(s: Settings, _p: NoParams) -> JobStarted:
+    """me3's own updater as a job: it downloads and opens me3's installer. Errors: me3_missing, busy."""
+    return JobStarted(job_id=s.update_me3())
+
+
+class CacheCleared(Result):
+    files: int
+
+
+@router.post("/clear_boot_cache", name="settings_clear_boot_cache")
+def clear_boot_cache(s: Settings, _p: NoParams) -> CacheCleared:
+    """me3's boot boost files; it makes them again. Errors: busy, game_running, clear_failed."""
+    return CacheCleared(files=s.clear_boot_cache())
+
+
 @router.post("/set", name="settings_set")
 def set_setting(s: Settings, p: SetParams) -> SettingChanged:
     got = s.set(p.key, p.value)

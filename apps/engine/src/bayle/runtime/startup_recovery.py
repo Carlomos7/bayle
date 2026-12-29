@@ -1,7 +1,7 @@
 """Finish or undo the operations a run left half done, once at every start (before the database opens).
 
 It calls the existing recovery code and adds none of its own: the move-in and layout recoveries per ready game, and
-the interrupted-install recovery of each game's remembered profile. A window that is already open owns these
+the interrupted-install recovery of each game's profiles. A window that is already open owns these
 journals, so nothing is touched while it holds the instance name.
 """
 
@@ -38,8 +38,10 @@ def recover(covered: set[str] | None = None) -> list[str]:
     except Exception as e:
         run_logging.log(f"warning: unfinished change of the profiles folders not resolved: {e}")
     for g in ready:
-        profile = core.remembered_profile(settings, g)
-        if profile:
+        remembered = core.remembered_profile(settings, g)
+        found = [str(p) for p in Locations.from_settings(settings, g).me3_profiles()]
+        # every profile, not only the one in use: a change can stop halfway in any of them
+        for profile in {os.path.normcase(p): p for p in [*([remembered] if remembered else []), *found]}.values():
             said += mod_service.recover_interrupted(profile, timeout=0.5)  # logs and swallows its own errors
             if covered is not None:
                 covered.add(os.path.normcase(str(profile)))

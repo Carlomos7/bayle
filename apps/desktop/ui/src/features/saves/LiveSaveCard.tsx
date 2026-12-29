@@ -1,11 +1,10 @@
 import { useState } from 'react';
-import { Archive, Eye, FolderOpen, MoreHorizontal, Play, Trash2, TriangleAlert, Wrench } from 'lucide-react';
+import { Archive, Eye, FolderOpen, MoreHorizontal, Play, TriangleAlert, Wrench } from 'lucide-react';
 import type { SaveFile } from '@/api';
 import { useAction, useCall } from '@/data/hooks';
 import { Button } from '@/components/ui/button';
 import { Tag } from '@/components/bayle/badge';
 import { NameDialog } from '@/components/bayle/name-dialog';
-import { ConfirmDialog } from '@/components/bayle/overlay';
 import { DropdownMenu, item, sep } from '@/components/bayle/menu';
 import { cn } from '@/lib/utils';
 import { toast } from '@/state/toasts';
@@ -25,12 +24,11 @@ export interface LiveSaveCardProps {
 
 const today = () => new Date().toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
 
-/** A save the game writes to. Characters can be copied in, out, and deleted; every write is backed up first. */
+/** A save the game writes to. Characters can be copied in and out; every write is backed up first. */
 export function LiveSaveCard({ save, launchUses, saves, sources, onPlan, onOpenChar }: LiveSaveCardProps) {
   const { run, pending } = useAction();
   const call = useCall();
   const [keepOpen, setKeepOpen] = useState(false);
-  const [del, setDel] = useState<{ n: number; name: string } | null>(null);
   const used = usedSlots(save.slots);
   const total = save.slots.length;
   const needsRepair = save.health === 'repair';
@@ -77,8 +75,6 @@ export function LiveSaveCard({ save, launchUses, saves, sources, onPlan, onOpenC
                 menu={ch ? [
                   item('Open', () => onOpenChar({ slot: sl, where: `${save.label}, slot ${sl.n}` }), { icon: <Eye /> }),
                   copyToMenu(from, ch.name, saves, onPlan),
-                  sep,
-                  item('Delete…', () => setDel({ n: sl.n, name: ch.name }), { icon: <Trash2 />, danger: true, kbd: 'Del' }),
                 ] : []}
                 emptyMenu={copyHereMenu(save, sl.n, sources.filter((s) => !('saveId' in s.ref && s.ref.saveId === save.id && s.ref.n === sl.n)), onPlan)}
               />
@@ -90,9 +86,6 @@ export function LiveSaveCard({ save, launchUses, saves, sources, onPlan, onOpenC
       {keepOpen && <NameDialog onOpenChange={setKeepOpen} title="Keep a copy" description={`A copy of the whole ${save.fileName} goes into your library. It never rotates out.`}
         initial={`${save.label} · ${today()}`} submitLabel="Keep copy" optional
         onSubmit={(name) => void run((a) => a.keepCopy(save.id, name || save.label))} />}
-      <ConfirmDialog open={!!del} onOpenChange={(o) => !o && setDel(null)} danger confirmLabel="Delete character"
-        title={`Delete ${del?.name}?`} description={`Slot ${del?.n} of ${save.label} becomes empty. The save is backed up first, and Restore in Activity brings the character back.`}
-        onConfirm={() => { if (del) void run((a) => a.deleteCharacter(save.id, del.n)); }} />
     </section>
   );
 }

@@ -188,11 +188,22 @@ describe('mods adapter: options', () => {
     expect(ok.asked()[2]![1]).toMatchObject({ id: 'a2', load_after: [{ id: 'b', optional: true }], rebuild_file: 'regulation.bin', expect: 'alpha' });
   });
 
-  it('an enabled-only patch is a plain switch; a display name is not connected', async () => {
+  it('an enabled-only patch is a plain switch', async () => {
     const { api, asked } = await engine({ mods: () => page(), mods_set_enabled: () => ({}) });
     await api.updateMod(PROFILE, `${DIR}\\mods\\Alpha`, { enabled: false });
     expect(asked()[1]).toEqual(['mods_set_enabled', { profile: PROFILE, index: 0, enabled: false, expect: 'alpha' }]);
-    await expect(api.updateMod(PROFILE, `${DIR}\\mods\\Alpha`, { name: 'Nice' })).rejects.toMatchObject({ code: 'not_wired' });
+  });
+
+  it('a new name renames the folder, once the engine allows it', async () => {
+    const plan = { ok: true, lines: [], refusals: [] };
+    const { api, asked } = await engine({ mods: () => page(), mods_rename_preview: () => plan, mods_rename: { job: 'j9', title: 'Renaming...', result: {} } });
+    await api.updateMod(PROFILE, `${DIR}\\mods\\Alpha`, { name: 'Nice' });
+    expect(asked().slice(1)).toEqual([
+      ['mods_rename_preview', { profile: PROFILE, index: 0, name: 'Nice' }],
+      ['mods_rename', { profile: PROFILE, index: 0, name: 'Nice', expect: 'alpha' }],
+    ]);
+    const no = await engine({ mods: () => page(), mods_rename_preview: () => ({ ok: false, lines: [], refusals: ['That folder is there already.'] }) });
+    await expect(no.api.updateMod(PROFILE, `${DIR}\\mods\\Alpha`, { name: 'Nice' })).rejects.toMatchObject({ message: 'That folder is there already.' });
   });
 });
 
@@ -234,7 +245,7 @@ describe('mods adapter: rebuild, take over, add to profile', () => {
     ]);
     expect(r).toMatchObject({ message: 'Added 1 mod to Other', entry: { id: 'j6', undoable: true } });
     const sep = await engine({ mods: () => page(), mod_library_use_choices: () => { throw new GatewayError({ code: 'not_shared', message: 'x' }); } });
-    await expect(sep.api.addModsToProfile(TARGET, PROFILE, [`${DIR}\\mods\\Alpha`])).rejects.toMatchObject({ code: 'not_wired' });
+    await expect(sep.api.addModsToProfile(TARGET, PROFILE, [`${DIR}\\mods\\Alpha`])).rejects.toMatchObject({ code: 'not_shared' });
   });
 
   it("lists a mod's files with backslashes and words for what they are", async () => {

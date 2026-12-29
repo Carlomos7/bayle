@@ -54,7 +54,7 @@ function Button({ className, variant, size, asChild = false, icon, iconOnly, chi
 
 /** Text-only action that reads as a link. */
 function LinkButton({ className, ...props }: React.ComponentProps<'button'>) {
-  return <button type="button" className={cn('cursor-pointer text-accent underline-offset-2 hover:underline disabled:text-t4 disabled:no-underline', className)} {...props} />;
+  return <button type="button" className={cn('text-accent underline-offset-2 hover:underline disabled:text-t4 disabled:no-underline', className)} {...props} />;
 }
 
 // eslint-disable-next-line react-refresh/only-export-components -- shadcn convention

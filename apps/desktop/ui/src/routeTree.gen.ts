@@ -12,6 +12,7 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as ActivityRouteImport } from './routes/activity'
 import { Route as ConfigsRouteImport } from './routes/configs'
+import { Route as GameRouteImport } from './routes/game'
 import { Route as MergeRouteImport } from './routes/merge'
 import { Route as ModsRouteImport } from './routes/mods'
 import { Route as SavesRouteImport } from './routes/saves'
@@ -30,6 +31,11 @@ const ActivityRoute = ActivityRouteImport.update({
 const ConfigsRoute = ConfigsRouteImport.update({
   id: '/configs',
   path: '/configs',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const GameRoute = GameRouteImport.update({
+  id: '/game',
+  path: '/game',
   getParentRoute: () => rootRouteImport,
 } as any)
 const MergeRoute = MergeRouteImport.update({
@@ -57,6 +63,7 @@ export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/activity': typeof ActivityRoute
   '/configs': typeof ConfigsRoute
+  '/game': typeof GameRoute
   '/merge': typeof MergeRoute
   '/mods': typeof ModsRoute
   '/saves': typeof SavesRoute
@@ -66,6 +73,7 @@ export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/activity': typeof ActivityRoute
   '/configs': typeof ConfigsRoute
+  '/game': typeof GameRoute
   '/merge': typeof MergeRoute
   '/mods': typeof ModsRoute
   '/saves': typeof SavesRoute
@@ -76,6 +84,7 @@ export interface FileRoutesById {
   '/': typeof IndexRoute
   '/activity': typeof ActivityRoute
   '/configs': typeof ConfigsRoute
+  '/game': typeof GameRoute
   '/merge': typeof MergeRoute
   '/mods': typeof ModsRoute
   '/saves': typeof SavesRoute
@@ -84,15 +93,30 @@ export interface FileRoutesById {
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
-    '/' | '/activity' | '/configs' | '/merge' | '/mods' | '/saves' | '/settings'
+    | '/'
+    | '/activity'
+    | '/configs'
+    | '/game'
+    | '/merge'
+    | '/mods'
+    | '/saves'
+    | '/settings'
   fileRoutesByTo: FileRoutesByTo
   to:
-    '/' | '/activity' | '/configs' | '/merge' | '/mods' | '/saves' | '/settings'
+    | '/'
+    | '/activity'
+    | '/configs'
+    | '/game'
+    | '/merge'
+    | '/mods'
+    | '/saves'
+    | '/settings'
   id:
     | '__root__'
     | '/'
     | '/activity'
     | '/configs'
+    | '/game'
     | '/merge'
     | '/mods'
     | '/saves'
@@ -103,6 +127,7 @@ export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   ActivityRoute: typeof ActivityRoute
   ConfigsRoute: typeof ConfigsRoute
+  GameRoute: typeof GameRoute
   MergeRoute: typeof MergeRoute
   ModsRoute: typeof ModsRoute
   SavesRoute: typeof SavesRoute
@@ -130,6 +155,13 @@ declare module '@tanstack/react-router' {
       path: '/configs'
       fullPath: '/configs'
       preLoaderRoute: typeof ConfigsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/game': {
+      id: '/game'
+      path: '/game'
+      fullPath: '/game'
+      preLoaderRoute: typeof GameRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/merge': {
@@ -167,6 +199,7 @@ const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   ActivityRoute: ActivityRoute,
   ConfigsRoute: ConfigsRoute,
+  GameRoute: GameRoute,
   MergeRoute: MergeRoute,
   ModsRoute: ModsRoute,
   SavesRoute: SavesRoute,

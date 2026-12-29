@@ -48,6 +48,38 @@ def test_dlls_in_folders_are_proposed_and_one_named_by_another_starts_off(tmp_pa
     assert basic.level(config, folder) == "basic"
 
 
+def test_dlls_that_name_each_other_still_load(tmp_path):
+    folder = write(tmp_path / "m", {"dll/A.dll": b"MZ B.dll", "dll/B.dll": b"MZ A.dll", "parts/x.partsbnd.dcx": b"x"})
+    assert [n.load for n in basic.propose(folder).natives] == [True, True]
+
+
+def test_one_copy_of_a_dll_that_is_there_twice_loads(tmp_path):
+    folder = write(
+        tmp_path / "m", {"dll/A.dll": b"MZ A.dll", "old/v1/A.dll": b"MZ A.dll", "parts/x.partsbnd.dcx": b"x"}
+    )
+    assert {n.file: n.load for n in basic.propose(folder).natives} == {"dll/A.dll": True, "old/v1/A.dll": False}
+
+
+def test_settings_beside_a_nested_dll_are_kept_on_an_update(tmp_path):
+    folder = write(tmp_path / "m", {"dll/A.dll": b"MZ", "dll/A.ini": b"[a]", "parts/x.partsbnd.dcx": b"x"})
+    assert "dll/A.ini" in basic.propose(folder).keep
+
+
+def test_load_order_hints_in_a_download(tmp_path):
+    from bayle.modules.mods import install
+
+    profile = tmp_path / "p.me3"
+    profile.write_text(
+        'profileVersion = "v1"\n\n[[natives]]\npath = "x/ersc.dll"\nload_early = true\n', encoding="utf-8"
+    )
+    mod = write(
+        tmp_path / "m", {"fast.dll": b"MZ", "fast.ini": b"; load fast.dll before ersc.dll, and before gone.dll"}
+    )
+    assert install.native_options(profile, mod) == {
+        "fast.dll": {"load_before": [{"id": "ersc.dll", "optional": True}], "load_early": True}
+    }
+
+
 def test_top_level_dlls_still_win(tmp_path):
     folder = write(tmp_path / "mod", {"chr/a.txt": b"x", "Top.dll": b"MZ", "data/other.dll": b"MZ"})
     assert [n.file for n in basic.propose(folder).natives] == ["Top.dll"]

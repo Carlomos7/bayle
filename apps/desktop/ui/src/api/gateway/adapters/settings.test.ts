@@ -51,7 +51,7 @@ describe('settings over the engine', () => {
     expect(s.launch).toMatchObject({ autoRebuild: true, useMe3File: true, closeLeftoversAfter: false, warnLeftovers: true, offlineStartSteam: true });
     expect(s.saves).toMatchObject({ backupBeforeLaunch: true, keepCopies: 12, repairAfterQuit: { eldenring: false } });
     expect(s.updates).toEqual({ channel: 'beta', checkOnStart: true, me3Notices: false });
-    expect(s.appearance).toEqual({ theme: 'dark', effects: 'full', density: 'comfortable' });
+    expect(s.appearance).toEqual({ theme: 'bayle', effects: 'full', density: 'comfortable' });
     expect(s.paths).toMatchObject({ games: { eldenring: 'D:\\ER\\eldenring.exe' }, me3: 'C:\\me3\\me3.exe', profiles: 'C:\\me3\\profiles', backups: 'C:\\data\\saves', settingsFile: 'C:\\data' });
     off();
   });
@@ -102,7 +102,7 @@ describe('settings over the engine', () => {
     const { t, api, off } = setup(settingsReplies);
     await settle();
     await api.updateSettings({ appearance: { density: 'compact', theme: 'bayle' }, saves: { keepDays: 90 }, logs: { keepDays: 7 } });
-    expect(asked(t, 'settings_set')).toEqual([{ key: 'theme', value: 'dark' }]);
+    expect(asked(t, 'settings_set')).toEqual([]); // Bayle is already the look
     // 'bayle' reads back while the engine says dark
     const s = await api.getSettings();
     expect(s.appearance).toMatchObject({ theme: 'bayle', density: 'compact' });

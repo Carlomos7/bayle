@@ -450,6 +450,7 @@ class PageFacts:
     folder: folder_check.FolderCheck = (
         folder_check.FolderCheck()
     )  # whether the profile's folder is named and used right
+    names: dict[int, str] = field(default_factory=dict)  # DLLs the player named (mods.profile_extras)
     loose_dlls: tuple[int, ...] = ()  # DLL entries not in a folder of their own (mods.dll_folders)
     shared: dict[int, int] = field(default_factory=dict)  # entry -> profiles using that Shared mod (the Library)
     can_share: tuple[int, ...] = ()  # Separate packages that can be shared
@@ -495,6 +496,7 @@ def page_facts(profile, *, loc: Locations, settings=None) -> PageFacts:
             files = mod_configs.files_for(settings, where)
             if files:
                 configs[e["index"]] = tuple(Path(f["path"]).name for f in files)
+    given = profile_extras.names(prof)
     pk, nt = folders.get("packages") or {}, folders.get("natives") or {}
     try:
         shared, can_share, library_used = shared_mods.page_info(loc, prof, entries)
@@ -515,6 +517,7 @@ def page_facts(profile, *, loc: Locations, settings=None) -> PageFacts:
         fingerprint=game_checks.regulation_fingerprint(prof, loc),
         regulation=loc.game.regulation,
         folder=_folder_check(prof, loc),
+        names={e["index"]: n for e in entries if e["kind"] == "native" and (n := given.get(profile_extras.ref(e)))},
         loose_dlls=tuple(sorted(i for idx in loose_dlls_of(prof).values() for i in idx)),
         shared=shared,
         can_share=can_share,

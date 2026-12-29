@@ -1,4 +1,4 @@
-"""What the player keeps with a profile that me3 has no place for: a note per mod, the mods whose own settings window
+"""What the player keeps with a profile that me3 has no place for: a name for a DLL, a note per mod, the mods whose own settings window
 opens before Play, and extra me3 launch options. Kept in the profile's settings.json (see profile_settings), so they
 go along when the profile is copied. A mod is known by its entry's path."""
 
@@ -13,6 +13,7 @@ from bayle.modules.mods.checks import same_folder
 from bayle.modules.mods.profile_edit import entries, read_text, resolve, roots
 
 NOTE_MAX = 2000
+NAME_MAX = 80
 # Bayle chooses the profile, the game and the save itself; a second one stops me3 from starting.
 _OURS = {
     "-p", "--profile", "-g", "--game", "-s", "--steam-id", "-e", "--exe", "--auto-detect", "--savefile", "--online",
@@ -55,6 +56,22 @@ def read(profile: Path) -> dict:
                 }
             )
     return {"mods": rows, "me3_args": str(kept.get("me3_args") or "")}
+
+
+def names(profile: Path) -> dict[str, str]:
+    """The player's own names for DLLs, by ref."""
+    return dict(profile_settings.load(profile).get("names") or {})
+
+
+def set_name(profile: Path, entry: dict, name: str) -> None:
+    """Only what Bayle shows: the file and its folder keep their names. "" goes back to the file name."""
+    kept = names(profile)
+    name = " ".join(name.split())[:NAME_MAX]
+    if name and name != entry["name"]:
+        kept[ref(entry)] = name
+    else:
+        kept.pop(ref(entry), None)
+    profile_settings.update(profile, names=kept or None)
 
 
 def set_note(profile: Path, entry: dict, text: str) -> None:

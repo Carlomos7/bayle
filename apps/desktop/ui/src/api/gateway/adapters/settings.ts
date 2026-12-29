@@ -63,7 +63,7 @@ const repairKey = (game: string) => (game === 'eldenring' ? 'play_repair_after_e
 /* ------------------------------------------------------------------ settings the engine has no counterpart for: kept in this browser */
 
 interface LocalPrefs { density: Settings['appearance']['density']; saveKeepDays: number; logKeepDays: Settings['logs']['keepDays']; bayleTheme: boolean }
-const LOCAL_DEFAULTS: LocalPrefs = { density: 'comfortable', saveKeepDays: 30, logKeepDays: 30, bayleTheme: false };
+const LOCAL_DEFAULTS: LocalPrefs = { density: 'comfortable', saveKeepDays: 30, logKeepDays: 30, bayleTheme: true };
 const LOCAL_KEY = 'bayle-ui-prefs';
 
 // shortcut: per-browser prefs, not in the engine's settings file; move them there if the engine adds keys for them.

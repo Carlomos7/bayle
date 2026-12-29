@@ -4079,6 +4079,8 @@ export interface components {
             note?: string | null;
             /** Profile */
             profile: string;
+            /** Title */
+            title?: string | null;
         };
         /** ExtraRef */
         ExtraRef: {
@@ -5413,6 +5415,10 @@ export interface components {
             loose_dlls: number[];
             /** Missing */
             missing: number[];
+            /** Names */
+            names?: {
+                [key: string]: string;
+            };
             /** Not Loaded */
             not_loaded: {
                 [key: string]: number;

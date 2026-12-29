@@ -19,9 +19,12 @@ The release notes are `apps/desktop/release-notes/6.4.2.md`.
 
 - Mod Configs: every settings file has its own box with its name as the heading.
 - The launch options are named Modded, Modded Offline and Vanilla.
+- The Bayle theme is the default for anyone who never picked one.
 
 ### Fixed
 
+- Naming a DLL changes the name Bayle shows; its folder keeps its name.
+- Mod Configs: license and notice files are no longer listed as settings.
 - Two mods installed from the same download no longer share a folder name.
 - Setups inside a download were refused by the import.
 

@@ -128,8 +128,10 @@ export function toMods(profileId: string, facts: EnginePageFacts): Mod[] {
       if (kind === 'package' && facts.overhaul && at(facts.stays_last, i)) mod.setupId = 'overhaul';
       if (kind === 'native') {
         mod.file = file;
+        const given = facts.names?.[i];
         mod.nameSource = 'file';
         if (owner) { mod.partOfModId = modIdOf(profileId, owner); mod.nameSource = 'install'; }
+        if (given) { mod.name = given; mod.nameSource = 'you'; }
         mod.native = { loadEarly: !!e.load_early, optional: !!e.optional, initializer: init, finalizer: e.finalizer ?? '' };
       }
       out.push(mod);

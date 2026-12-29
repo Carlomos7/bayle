@@ -1,6 +1,6 @@
 import { useState, type ReactNode } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { dllFile, dllLabel } from './identity';
+import { dllFile, dllLabel, namedByFile } from './identity';
 import { ChevronDown, Copy, FolderInput, PenLine, Plus, Settings2, Trash2, Wrench } from 'lucide-react';
 import type { Mod, Profile } from '@/api';
 import { NameDialog } from '@/components/bayle/name-dialog';
@@ -122,16 +122,17 @@ export function RemoveDialog({ profile, mods, onClose, onDone }: { profile: Prof
 
 /* ------------------------------------------------------------------ rename */
 
-/** Renames the mod's folder and everything in the profile that names it. */
+/** A package: renames its folder and everything in the profile that names it. A DLL: only the name Bayle shows. */
 export function RenameModDialog({ profile, mod, onClose }: { profile: Profile; mod: Mod; onClose: () => void }) {
   const { run } = useAction();
   const api = useApi();
-  const folder = useQuery({ queryKey: ['modFolderName', profile.id, mod.id], queryFn: () => api.modFolderName(profile.id, mod.id) });
-  if (folder.isPending) return null;
+  const dll = mod.kind === 'native';
+  const folder = useQuery({ queryKey: ['modFolderName', profile.id, mod.id], queryFn: () => api.modFolderName(profile.id, mod.id), enabled: !dll });
+  if (!dll && folder.isPending) return null;
   return (
     <NameDialog onOpenChange={(o) => !o && onClose()} title={`Rename ${dllLabel(mod)}`}
-      description={mod.kind === 'native' ? `Renames the folder ${dllFile(mod)} is in. The file keeps its name. Undo is in Activity.` : "Renames the mod's folder and updates the profile to match. Undo is in Activity."}
-      label="New name" initial={folder.data ?? mod.name} submitLabel="Rename" rename
+      description={dll ? `Only what Bayle calls it: ${dllFile(mod)} and its folder stay as they are. Leave it empty to go back to the file name.` : "Renames the mod's folder and updates the profile to match. Undo is in Activity."}
+      label="New name" initial={dll ? (namedByFile(mod) ? '' : mod.name) : folder.data ?? mod.name} placeholder={dllFile(mod)} optional={dll} submitLabel="Rename" rename
       onSubmit={(name) => void run((a) => a.updateMod(profile.id, mod.id, { name }))} />
   );
 }

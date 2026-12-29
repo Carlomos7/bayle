@@ -1623,6 +1623,17 @@
           "profile": {
             "title": "Profile",
             "type": "string"
+          },
+          "title": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Title"
           }
         },
         "required": [
@@ -4891,6 +4902,13 @@
             },
             "title": "Missing",
             "type": "array"
+          },
+          "names": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "title": "Names",
+            "type": "object"
           },
           "not_loaded": {
             "additionalProperties": {

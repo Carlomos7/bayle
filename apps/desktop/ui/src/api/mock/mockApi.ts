@@ -218,7 +218,7 @@ export function createMockApi(engine?: MockEngine): BayleApi {
       await latency(); const p = profile(pid); const revert = snapProfile(p); const m = p.mods.find((x) => x.id === modId);
       if (!m) throw new Error('That mod is no longer in the profile.');
       Object.assign(m, clone(patch));
-      if (patch.name && m.kind === 'native') m.nameSource = 'you';
+      if (patch.name !== undefined && m.kind === 'native') { m.nameSource = patch.name ? 'you' : 'file'; m.name ||= m.file ?? m.folder; }
       if ('staysLast' in patch) { m.tags = m.tags.filter((t) => t.label !== 'Stays last'); }
       if (m.kind === 'package') markMerge(p, [m]); recount(p);
       const what = patch.name ? `Renamed to ${patch.name}` : `${m.name}: options saved`;

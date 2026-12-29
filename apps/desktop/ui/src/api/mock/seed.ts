@@ -239,7 +239,7 @@ export const defaultSettings: Settings = {
   },
   launch: { autoRebuild: true, useMe3File: false, bootBoost: true, showLogos: false, diagnostics: false, closeLeftoversBefore: true, closeLeftoversAfter: true, warnLeftovers: true, offlineSkipOverhaul: false, offlineStartSteam: true, offlineSkipConfirm: false },
   saves: { repairAfterQuit: { er: true, nr: true }, backupBeforeLaunch: false, keepCopies: 10, keepDays: 30 },
-  appearance: { theme: 'dark', effects: 'full', density: 'comfortable' },
+  appearance: { theme: 'bayle', effects: 'full', density: 'comfortable' },
   updates: { channel: 'stable', checkOnStart: true, me3Notices: true },
   logs: { keepDays: 30 },
 };

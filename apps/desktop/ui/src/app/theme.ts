@@ -11,8 +11,8 @@ export function resolveTheme(t: ThemeName): Exclude<ThemeName, 'system'> {
 
 /** Apply before React renders, from the last known theme, so there is no flash. */
 export function applyCachedTheme() {
-  let t: ThemeName = 'dark';
-  try { t = (localStorage.getItem(KEY) as ThemeName | null) ?? 'dark'; } catch { /* storage unavailable */ }
+  let t: ThemeName = 'bayle';
+  try { t = (localStorage.getItem(KEY) as ThemeName | null) ?? 'bayle'; } catch { /* storage unavailable */ }
   document.documentElement.dataset.theme = resolveTheme(t);
 }
 

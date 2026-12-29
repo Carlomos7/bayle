@@ -961,7 +961,15 @@ class ModsService:
         """The profile's notes, the mods with a settings window of their own and its extra me3 launch options."""
         return profile_extras.read(self._profile(profile))
 
-    def set_extra(self, profile: str | Path, index: int, expect: str, note: str | None, before: bool | None) -> None:
+    def set_extra(
+        self,
+        profile: str | Path,
+        index: int,
+        expect: str,
+        note: str | None,
+        before: bool | None,
+        title: str | None = None,
+    ) -> None:
         """Raises not_found, stale, not_saved."""
         entry = self._entry(profile, index, expect)
         with refusing("not_saved"):
@@ -969,6 +977,8 @@ class ModsService:
                 profile_extras.set_note(Path(profile), entry, note)
             if before is not None:
                 profile_extras.set_before_play(Path(profile), entry, before)
+            if title is not None:
+                profile_extras.set_name(Path(profile), entry, title)
 
     def open_mod_settings(self, profile: str | Path, index: int, expect: str) -> None:
         """Open the mod's own settings window: a program of the mod, only ever on the player's click. Raises not_found,

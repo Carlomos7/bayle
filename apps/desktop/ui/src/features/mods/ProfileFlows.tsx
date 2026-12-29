@@ -1,4 +1,5 @@
 import { useState, type ReactNode } from 'react';
+import { useQuery } from '@tanstack/react-query';
 import { dllFile, dllLabel } from './identity';
 import { ChevronDown, Copy, FolderInput, PenLine, Plus, Settings2, Trash2, Wrench } from 'lucide-react';
 import type { Mod, Profile } from '@/api';
@@ -9,16 +10,18 @@ import { Checkbox } from '@/components/bayle/controls';
 import { Tag } from '@/components/bayle/badge';
 import { DropdownMenu, item, sep, type MenuEntry } from '@/components/bayle/menu';
 import { SectionLabel } from '@/components/bayle/layout';
+import { useApi } from '@/data/ApiProvider';
 import { useAction, useAttachable, useCall } from '@/data/hooks';
 import { useDialogs } from '@/state/dialogs';
 import { hasOverhaul } from './status';
 
 /* ------------------------------------------------------------------ manage profile */
 
-export function ManageProfileMenu({ profile, profileCount, onMoveIn, onTakeOver, onRemoveOverhaul }: { profile: Profile; profileCount: number; onMoveIn: () => void; onTakeOver: () => void; onRemoveOverhaul: () => void }) {
+export function ManageProfileMenu({ profile, profileCount, onMoveIn, onTakeOver, onRemoveOverhaul, onOptions }: { profile: Profile; profileCount: number; onMoveIn: () => void; onTakeOver: () => void; onRemoveOverhaul: () => void; onOptions: () => void }) {
   const show = useDialogs((s) => s.show);
   const ovh = profile.mods.find((m) => m.staysLast);
   const items: MenuEntry[] = [
+    item('Profile settings…', onOptions, { icon: <Settings2 /> }),
     item('Rename…', () => show({ id: 'renameProfile', profileId: profile.id }), { icon: <PenLine />, kbd: 'F2' }),
     item('Duplicate…', () => show({ id: 'newProfile', copyFrom: profile.id }), { icon: <Copy /> }),
     item('New profile…', () => show({ id: 'newProfile' }), { icon: <Plus />, kbd: 'Ctrl N' }),
@@ -112,18 +115,23 @@ export function RemoveDialog({ profile, mods, onClose, onDone }: { profile: Prof
       <ul className="m-0 list-none divide-y divide-line overflow-hidden rounded-lg border border-line2 p-0">
         {mods.map((m) => <li key={m.id} className="flex items-center gap-3 px-3 py-2 text-ui"><b className="font-medium">{dllLabel(m)}</b><span className="truncate font-mono text-xs text-t3">{m.missing ? `${m.folder} · folder missing` : `${m.folder} · ${m.size}`}</span>{m.shared && <Tag tone="info">other profiles keep it</Tag>}</li>)}
       </ul>
-      {merged && <label className="mt-3 flex items-center gap-2.5 text-ui"><Checkbox checked={rebuild} onCheckedChange={setRebuild} aria-label="Rebuild merged game data" />Rebuild the merged game data now</label>}
+      {merged && <label className="mt-3 flex items-center gap-2.5 rounded-xs text-ui hover:bg-hover"><Checkbox checked={rebuild} onCheckedChange={setRebuild} aria-label="Rebuild merged game data" />Rebuild the merged game data now</label>}
     </ConfirmDialog>
   );
 }
 
 /* ------------------------------------------------------------------ rename */
 
+/** Renames the mod's folder and everything in the profile that names it. */
 export function RenameModDialog({ profile, mod, onClose }: { profile: Profile; mod: Mod; onClose: () => void }) {
   const { run } = useAction();
+  const api = useApi();
+  const folder = useQuery({ queryKey: ['modFolderName', profile.id, mod.id], queryFn: () => api.modFolderName(profile.id, mod.id) });
+  if (folder.isPending) return null;
   return (
-    <NameDialog onOpenChange={(o) => !o && onClose()} title={`Rename ${dllLabel(mod)}`} description={mod.kind === 'native' ? `Only the name Bayle shows changes. The file (${dllFile(mod)}) and its folder stay the same.` : 'Only the name Bayle shows changes. The folder and package id stay the same.'}
-      label="New name" initial={mod.name} submitLabel="Rename" rename taken={profile.mods.filter((m) => m.id !== mod.partOfModId && m.partOfModId !== mod.id).map((m) => m.name)} takenMessage="Another mod in this profile has that name."
+    <NameDialog onOpenChange={(o) => !o && onClose()} title={`Rename ${dllLabel(mod)}`}
+      description={mod.kind === 'native' ? `Renames the folder ${dllFile(mod)} is in. The file keeps its name. Undo is in Activity.` : "Renames the mod's folder and updates the profile to match. Undo is in Activity."}
+      label="New name" initial={folder.data ?? mod.name} submitLabel="Rename" rename
       onSubmit={(name) => void run((a) => a.updateMod(profile.id, mod.id, { name }))} />
   );
 }
@@ -149,7 +157,7 @@ export function AttachDialog({ profile, mod, onClose }: { profile: Profile; mod:
   const attach = () => { onClose(); void run((a) => a.attachConfig(profile.id, mod.id, [...picked])); };
   const rows: ReactNode = files.length
     ? files.map((f) => (
-      <label key={f} className="flex h-10 items-center gap-2.5 px-3">
+      <label key={f} className="flex h-10 items-center gap-2.5 px-3 hover:bg-hover">
         <Checkbox checked={picked.has(f)} onCheckedChange={(on) => toggle(f, on)} aria-label={f} />
         <span className="flex-1 truncate font-mono text-ui">{f}</span><span className="text-xs text-t3">{extra.includes(f) ? 'picked' : 'beside the mod'}</span>
       </label>

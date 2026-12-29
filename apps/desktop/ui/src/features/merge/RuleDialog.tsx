@@ -54,7 +54,7 @@ export function RuleDialog({ profile: p, build: b, family, open, onOpenChange }:
           ))}
         </ol>
         {couplable.map((f) => (
-          <label key={f} className="flex items-start gap-2.5 rounded-lg border border-line2 bg-panel px-3 py-2.5 text-ui">
+          <label key={f} className="flex items-start gap-2.5 rounded-lg border border-line2 bg-panel px-3 py-2.5 text-ui hover:border-t4">
             <Checkbox checked={coupled.includes(f)} onCheckedChange={(on) => setCoupled(on ? [...coupled, f] : coupled.filter((x) => x !== f))} aria-label={`Keep ${FAMILY[f].label.toLowerCase()} together`} />
             <span>
               <b className="font-semibold">Also use {modName(p, order[0])}'s {FAMILY[f].label.toLowerCase()} file</b>

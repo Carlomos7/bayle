@@ -61,7 +61,7 @@ function JobStatus({ job, more }: { job: JobView; more: number }) {
   return (
     <div role="status" aria-live="polite" data-job={job.id} className="flex min-w-0 items-center gap-2 rounded-xs px-1.5 py-1 text-ui text-t2">
       <span className="size-1.5 shrink-0 animate-pulse rounded-full bg-accent" />
-      <Link to="/activity" className="min-w-0 truncate hover:text-t1 max-[900px]:hidden" title={`${job.title}${job.message && job.message !== job.title ? `: ${job.message}` : ''} (open Activity)`}>
+      <Link to="/activity" className="min-w-0 truncate hover:text-t1 hover:underline max-[900px]:hidden" title={`${job.title}${job.message && job.message !== job.title ? `: ${job.message}` : ''} (open Activity)`}>
         {job.cancelRequested ? `${job.title.replace(/…$/, '')}: stopping…` : job.message || job.title}
       </Link>
       {pct !== undefined && !job.cancelRequested && <span className="shrink-0 tabular-nums text-t3">{pct}%</span>}
@@ -115,7 +115,7 @@ function GamePicker() {
     <DropdownMenu
       items={[header('Games'), ...(games.data ?? []).map((g): MenuEntry => item(g.name, () => void selectGame(g.id), { checked: g.id === game?.id, hint: g.supported ? g.lastPlayed : 'not supported yet' }))]}
       trigger={
-        <button type="button" className="flex h-8 w-[168px] items-center gap-2 rounded-sm border border-line2 bg-panel px-2 text-body hover:bg-hover max-[900px]:w-auto" aria-label={`Game: ${game?.name ?? 'none'}`}>
+        <button type="button" className="flex h-8 w-[168px] items-center gap-2 rounded-sm border border-line2 bg-panel px-2 text-body hover:border-t4 hover:bg-hover data-[state=open]:border-t4 data-[state=open]:bg-hover max-[900px]:w-auto" aria-label={`Game: ${game?.name ?? 'none'}`}>
           {game ? <Abbr text={game.abbr} /> : <Gamepad2 className="size-4" />}
           <span className="flex-1 truncate text-left max-[900px]:hidden">{game?.name ?? 'Game'}</span><ChevronDown className="size-3 text-t3" />
         </button>
@@ -139,7 +139,7 @@ function ProfilePicker() {
         item('New profile…', () => show({ id: 'newProfile' }), { icon: <Plus />, kbd: 'Ctrl N' }),
       ]}
       trigger={
-        <button type="button" className="flex h-8 w-[264px] min-w-0 items-center gap-2 rounded-sm border border-line2 bg-panel px-2 text-body hover:bg-hover max-[900px]:w-[180px] max-[480px]:w-auto" aria-label={`Profile: ${profile?.name ?? 'none'}`}>
+        <button type="button" className="flex h-8 w-[264px] min-w-0 items-center gap-2 rounded-sm border border-line2 bg-panel px-2 text-body hover:border-t4 hover:bg-hover data-[state=open]:border-t4 data-[state=open]:bg-hover max-[900px]:w-[180px] max-[480px]:w-auto" aria-label={`Profile: ${profile?.name ?? 'none'}`}>
           <Abbr text={profile?.name[0] ?? '·'} /><span className="flex-1 truncate text-left max-[480px]:hidden">{profile?.name ?? 'Profile'}</span><ChevronDown className="size-3 text-t3" />
         </button>
       }

@@ -2,8 +2,8 @@ import { useEffect, useState } from 'react';
 import { NameDialog } from '@/components/bayle/name-dialog';
 import { CheckCircle2, CircleAlert } from 'lucide-react';
 import { useDialogs } from '@/state/dialogs';
-import { useRuntime } from '@/data/ApiProvider';
-import { useAction, useAppInfo, useCall, useCurrent, useProfiles, useSettings } from '@/data/hooks';
+import { useApi, useRuntime } from '@/data/ApiProvider';
+import { useAction, useAppInfo, useCall, useCurrent, useMe3Update, useProfiles, useSettings } from '@/data/hooks';
 import { Dialog, ConfirmDialog } from '@/components/bayle/overlay';
 import { Button } from '@/components/ui/button';
 import { Wordmark } from '@/components/bayle/layout';
@@ -34,10 +34,11 @@ function SetupDialog() {
   const close = useDialogs((s) => s.close);
   const settings = useSettings();
   const info = useAppInfo();
+  const me3 = useMe3Update();
   const { game } = useCurrent();
   const checks = [
     { ok: !!settings.data?.paths.games[game?.id ?? ''], title: `${game?.name ?? 'The game'} found`, detail: settings.data?.paths.games[game?.id ?? ''] ?? 'Pick its folder in Settings' },
-    { ok: !!info.data?.me3Version, title: `me3 ${info.data?.me3Version ?? ''}`, detail: info.data?.me3Latest && info.data.me3Latest !== info.data.me3Version ? `${info.data.me3Latest} is available` : 'up to date' },
+    { ok: !!info.data?.me3Version, title: `me3 ${info.data?.me3Version ?? ''}`, detail: !info.data?.me3Version ? 'not found; choose it in Settings' : me3.data?.update ? `${me3.data.latest} is available` : me3.data?.latest ? 'up to date' : 'installed' },
     { ok: true, title: 'A profile with mods', detail: 'Install a mod from a .zip, .7z, .rar, a .dll or a folder' },
     { ok: true, title: 'Saves found', detail: 'Bayle repairs them after every session' },
   ];
@@ -59,14 +60,15 @@ function SetupDialog() {
 
 function UpdatesDialog() {
   const close = useDialogs((s) => s.close);
+  const api = useApi();
   const call = useCall();
   const { gateway } = useRuntime();
-  const [state, setState] = useState<'checking' | 'done'>('checking');
+  const [state, setState] = useState<'checking' | 'done' | 'failed'>('checking');
   const [found, setFound] = useState<string | undefined>();
-  useEffect(() => { void call((a) => a.checkForUpdates()).then((i) => { setFound(i?.update?.version); setState('done'); }); }, [call]);
+  useEffect(() => { api.checkForUpdates().then((i) => { setFound(i.update?.version); setState('done'); }, () => setState('failed')); }, [api]);
   return (
     <Dialog open onOpenChange={(o) => !o && close()} title="Updates"
-      description={state === 'checking' ? 'Checking GitHub…' : found ? `Bayle ${found} is available. One click, then a restart. Your settings stay.` : 'You have the latest version.'}
+      description={state === 'checking' ? 'Checking GitHub…' : state === 'failed' ? "Bayle couldn't check for updates. Check your internet connection and try again." : found ? `Bayle ${found} is available. One click, then a restart. Your settings stay.` : 'You have the latest version.'}
       footer={<><Button variant="ghost" onClick={close}>Later</Button>{found && gateway.app && <Button variant="primary" onClick={() => void call(() => gateway.app!.installUpdate())}>Update now</Button>}</>} />
   );
 }
@@ -126,12 +128,13 @@ function DeleteProfileDialog({ profileId }: { profileId: string }) {
 /** Renders whichever app-wide dialog is open. */
 export function GlobalDialogs() {
   const open = useDialogs((s) => s.open);
+  const seq = useDialogs((s) => s.seq);
   if (!open) return null;
   switch (open.id) {
     case 'about': return <AboutDialog />;
     case 'setup': return <SetupDialog />;
     case 'updates': return <UpdatesDialog />;
-    case 'install': return <InstallDialog key={open.path} path={open.path} />;
+    case 'install': return <InstallDialog key={seq} path={open.path} />;
     case 'newProfile': return <NewProfileDialog copyFrom={open.copyFrom} />;
     case 'renameProfile': return <RenameProfileDialog profileId={open.profileId} />;
     case 'deleteProfile': return <DeleteProfileDialog profileId={open.profileId} />;

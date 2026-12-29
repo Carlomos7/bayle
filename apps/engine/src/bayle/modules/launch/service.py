@@ -17,7 +17,7 @@ from typing import Any
 from bayle.adapters.system import logging as run_logging
 from bayle.errors import Busy, Cancelled, OperationError
 from bayle.modules import ports
-from bayle.modules.games import catalog
+from bayle.modules.games import catalog, game_folder
 from bayle.modules.games import ports as game_ports
 from bayle.modules.games.locate import Locations
 from bayle.modules.launch import game_checks
@@ -111,6 +111,14 @@ class LaunchService:
         ports.save_settings(game=game.key)
         self._select(game)
         return self.games()
+
+    def game_folder(self) -> tuple[str, list[game_folder.Tool]]:
+        """The game's folder and the tools the player put in it (ReShade, ERSS, GPC-Upscaler). Raises no_game,
+        not_installed."""
+        folder = self._loc().game_dir()
+        if not folder:
+            raise OperationError("not_installed", "The game is not on this PC.")
+        return str(folder), game_folder.report(Path(folder))
 
     # ---- profiles
     def _launch_profile(self, source: str) -> play_service.LaunchProfile:

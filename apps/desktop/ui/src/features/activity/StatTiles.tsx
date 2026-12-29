@@ -7,8 +7,8 @@ import { canUndo, type ActivityFilter } from './filter';
 function Tile({ pressed, onClick, icon, tint, label, value, sub, bad }: { pressed: boolean; onClick: () => void; icon: ReactNode; tint: string; label: string; value: string; sub: string; bad?: boolean }) {
   return (
     <button type="button" aria-pressed={pressed} onClick={onClick}
-      className={cn('flex items-start gap-3 rounded-lg border bg-panel px-4 py-3.5 text-left transition-colors hover:bg-[color-mix(in_srgb,var(--t1)_2%,var(--panel))]',
-        bad ? 'border-bad/40' : 'border-line2 hover:border-t1/24',
+      className={cn('flex items-start gap-3 rounded-lg border bg-panel px-4 py-3.5 text-left transition-colors hover:bg-[color-mix(in_srgb,var(--t1)_5%,var(--panel))]',
+        bad ? 'border-bad/40 hover:border-bad/70' : 'border-line2 hover:border-t1/24',
         pressed && 'border-accent-ring shadow-[inset_0_0_0_1px_var(--accent-ring)]')}>
       <span className={cn('grid size-8 shrink-0 place-items-center rounded-sm [&_svg]:size-[15px]', tint)}>{icon}</span>
       <span className="flex min-w-0 flex-col gap-0.5">

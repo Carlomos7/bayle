@@ -41,7 +41,7 @@ export function ConfigTree({ files, selected, dirtyId, onSelect }: { files: Conf
                   <li key={f.id}>
                     <button type="button" onClick={() => onSelect(f)} aria-current={on ? 'true' : undefined}
                       className={cn('relative flex h-8 w-full items-center gap-2 rounded-xs px-2 pl-4 text-left text-ui text-t2 hover:bg-hover hover:text-t1',
-                        on && 'bg-accent-soft text-t1 before:absolute before:top-1.5 before:bottom-1.5 before:left-1 before:w-[2px] before:rounded-full before:bg-accent hover:bg-accent-soft')}>
+                        on && 'bg-accent-soft text-t1 before:absolute before:top-1.5 before:bottom-1.5 before:left-1 before:w-[2px] before:rounded-full before:bg-accent hover:bg-accent-soft hover:shadow-[inset_0_0_0_1px_var(--accent-ring)]')}>
                       {f.isSetup ? <Wrench className="size-3.5 shrink-0 text-vio" /> : <FileText className="size-3.5 shrink-0 text-t3" />}
                       <span className={cn('flex-1 truncate', !f.isSetup && 'font-mono')}>{f.name}</span>
                       {f.viaFile && <span className="shrink-0 font-mono text-micro text-t4" title={`Belongs to ${f.viaFile}`}>{f.viaFile}</span>}

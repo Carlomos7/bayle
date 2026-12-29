@@ -4,6 +4,7 @@ global)."""
 
 from __future__ import annotations
 
+import time
 from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path
@@ -12,6 +13,7 @@ from typing import Any, Literal
 from pydantic import BaseModel
 
 from bayle.errors import OperationError
+from bayle.modules import ports
 from bayle.modules.games.catalog import ELDEN_RING
 from bayle.modules.games.locate import PATH_SETTINGS, Locations, saves_dir_problem
 from bayle.modules.launch import play as play_service
@@ -313,6 +315,14 @@ class RelocateFacts:
     free: int | None  # free bytes where they go, None when unknown
 
 
+@dataclass(frozen=True)
+class Me3Update:
+    version: str | None  # installed; None: not found
+    latest: str | None
+    update: bool
+    checked: bool  # False: the release page could not be reached
+
+
 class SettingsService:
     """Settings for one engine: jobs is its JobManager (the writing job's gates; every layout change and the clean-up
     run on it), locations the current game's Locations (None: no game selected). Returns data and OperationError
@@ -361,6 +371,45 @@ class SettingsService:
         """The installed me3's version (asks the program, so it is not part of page()); None when it is not found."""
         loc = self._where()[1]
         return me3_version(loc.me3_exe() if loc is not None else None)
+
+    def me3_update(self) -> Me3Update:
+        """The newest me3 (asked at most once an hour, kept in the settings); checked False: it could not be asked."""
+        version, s = self.me3_version(), load_settings()
+        if not s.check_me3_updates:
+            return Me3Update(version, None, False, True)
+        latest = s.me3_latest
+        if not latest or time.time() - float(s.me3_latest_checked or 0) > 3600:
+            latest = ports.latest_release()
+            if latest is None:
+                return Me3Update(version, None, False, False)
+            save_settings(me3_latest=latest, me3_latest_checked=time.time())
+        newest = latest.get("version")
+        return Me3Update(version, newest, ports.update_available(version, newest), True)
+
+    def update_me3(self) -> str:
+        """Run me3's own updater as a job (it opens me3's installer); its id. Raises busy, me3_missing."""
+        loc = self._where()[1]
+        me3 = loc.me3_exe() if loc is not None else None
+        if me3 is None:
+            raise OperationError("me3_missing", "me3 was not found.")
+
+        def work(_ctx: JobContext) -> dict:
+            if not ports.start_update(me3):
+                raise OperationError("me3_update_failed", "me3 could not open its installer. Try again later.")
+            return {}
+
+        return self._jobs.start(work, title="Updating me3...", quiet=True)
+
+    def clear_boot_cache(self) -> int:
+        """Delete me3's boot boost files; how many. Raises busy, game_running, clear_failed."""
+        self._free()
+        files = ports.boot_cache()
+        try:
+            for f in files:
+                f.unlink(missing_ok=True)
+        except OSError as e:
+            raise OperationError("clear_failed", "The cache could not be cleared.", {"why": str(e)}) from e
+        return len(files)
 
     def check_names(self, draft: dict[str, str]) -> NameCheck:
         game, _loc = self._where()

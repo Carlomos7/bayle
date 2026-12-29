@@ -3,7 +3,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { ApiProvider } from '@/data/ApiProvider';
 import { resetEngineState } from '@/data/engine';
-import type { BayleApi, FileDrop, InstallPreview } from '@/api';
+import type { BayleApi, FileDrop, InstallPreview, OverhaulSetup } from '@/api';
 import { createGateway } from '@/api/gateway/hub';
 import { fakeTransport } from '@/api/gateway/fakeTransport.test-util';
 import { createMockApi } from '@/api/mock/mockApi';
@@ -23,7 +23,7 @@ describe('dropping a mod on the window', () => {
     const path = 'C:\\Downloads\\Cool.zip';
     await waitFor(() => { act(() => send({ type: 'over', paths: [path] })); expect(screen.getByText('Cool.zip')).toBeTruthy(); });
     act(() => send({ type: 'leave', paths: [] }));
-    expect(screen.queryByText('Cool.zip')).toBeNull();
+    expect(screen.getByText('Cool.zip').closest('[role="status"]')?.getAttribute('data-open')).toBe('false');
     act(() => send({ type: 'drop', paths: [path] }));
     expect(useDialogs.getState().open).toEqual({ id: 'install', path });
   });
@@ -40,8 +40,10 @@ describe('dropping a mod on the window', () => {
 
 describe('the install dialog asks how a package goes in', () => {
   const preview = (over: Partial<InstallPreview>): InstallPreview => ({ source: 'x.zip', detectedAs: 'package', name: 'Big', setupId: 'install:i1', items: [{ path: 'chr', what: 'game files', include: true, size: '1 KB' }], warnings: [], ...over });
+  const setup: OverhaulSetup = { id: 'install:i1', name: 'Big', version: '', savedOn: null, gameDir: '', languages: 0, files: [], dlls: [{ name: 'a.dll', loadEarly: false, loadAfterOthers: true, initFunction: '' }] };
   const open = async (p: InstallPreview) => {
-    wrap({ ...createMockApi(), previewInstall: async () => p }, <InstallDialog path="x.zip" />);
+    wrap({ ...createMockApi(), previewInstall: async () => p, getSetup: async () => setup }, <InstallDialog path="x.zip" />);
+    fireEvent.click(await screen.findByRole('button', { name: /^Advanced/ }));
     await screen.findByText('How should it go in?');
   };
   const checked = (name: string) => (screen.getByRole('radio', { name }) as HTMLInputElement).checked;
@@ -49,7 +51,7 @@ describe('the install dialog asks how a package goes in', () => {
   it('starts on merging for a likely overhaul, and the player can switch', async () => {
     await open(preview({ likelyOverhaul: true }));
     expect(checked('Merge it as an overhaul')).toBe(true);
-    expect(screen.getByRole('button', { name: 'Review the plan…' })).toBeTruthy();
+    expect(await screen.findByText('Loads 1 DLL: a.dll')).toBeTruthy();
     fireEvent.click(screen.getByRole('radio', { name: 'Install as a normal mod' }));
     expect(screen.getByRole('button', { name: 'Install' })).toBeTruthy();
     expect(screen.getByText('chr')).toBeTruthy();

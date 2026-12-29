@@ -28,6 +28,7 @@ export function HealthSheet() {
       case 'merge': close(); void navigate({ to: '/merge', search: {} }); return;
       case 'mod': close(); void navigate({ to: '/mods', search: { mod: fix.modId } }); return;
       case 'takeOver': case 'moveIn': close(); void navigate({ to: '/mods', search: { mod: undefined } }); return;
+      case 'memory': await run((a) => a.setProfileOption(profile.id, 'heapMb', 0)); return;
       case 'turnOff': await run((a) => a.setModsEnabled(profile.id, fix.modIds, false)); return;
     }
   };

@@ -3,7 +3,8 @@ import { ExternalLink, RefreshCw } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Tag } from '@/components/bayle/badge';
 import { Wordmark } from '@/components/bayle/layout';
-import { useCall } from '@/data/hooks';
+import { useAction, useCall, useMe3Update } from '@/data/hooks';
+import { useUi } from '@/state/ui';
 import { useDialogs } from '@/state/dialogs';
 import { toast } from '@/state/toasts';
 import { useSettingsCtx } from './context';
@@ -13,14 +14,18 @@ import type { RowDef } from './schema';
 /** The controls for action rows, keyed by row id. */
 export function ActionControl({ row }: { row: RowDef }): ReactNode {
   const call = useCall();
+  const { run, pending } = useAction();
+  const me3 = useMe3Update().data;
+  const showTips = useUi((s) => s.showTips);
   const { askResetAll } = useSettingsCtx();
   switch (row.id) {
-    case 'steamShortcut': return <Button size="sm" onClick={() => toast({ kind: 'success', title: 'Steam shortcuts point at Bayle', detail: 'Restart Steam to see the change.' })}>Point shortcuts here</Button>;
-    case 'tips': return <Button size="sm" variant="ghost" onClick={() => toast({ kind: 'info', title: 'Tips will show again on the Mods page' })}>Show them again</Button>;
+    case 'tips': return <Button size="sm" variant="ghost" onClick={() => { showTips(); toast({ kind: 'info', title: 'Tips will show again' }); }}>Show them again</Button>;
     case 'installed': return <>
       <Button size="sm" variant="ghost" onClick={() => void call((a) => a.openUrl(LINKS.releases))}>Releases</Button>
       <Button size="sm" icon={<RefreshCw />} onClick={() => void call((a) => a.checkForUpdates()).then((i) => i && toast({ kind: 'info', title: i.update ? `Bayle ${i.update.version} is available` : 'You have the latest version' }))}>Check now</Button>
     </>;
+    case 'me3Update': return me3?.update && <Button size="sm" disabled={pending} onClick={() => void run((a) => a.updateMe3())}>Update me3</Button>;
+    case 'openLogs': return <Button size="sm" onClick={() => void call((a) => a.openLogs())}>Open folder</Button>;
     case 'supportLogs': return <Button size="sm" onClick={() => void call((a) => a.saveSupportLogs()).then((p) => p && toast({ kind: 'success', title: 'Logs saved for support', detail: p }))}>Save logs…</Button>;
     case 'clearCache': return <Button size="sm" onClick={() => void call((a) => a.clearBootBoostCache(), { title: 'Boot boost cache cleared' })}>Clear cache</Button>;
     case 'resetAll': return <Button size="sm" variant="danger" onClick={askResetAll}>Reset all…</Button>;
@@ -31,8 +36,9 @@ export function ActionControl({ row }: { row: RowDef }): ReactNode {
 /** A tag after the label, for rows whose label needs live info. */
 export function LabelExtra({ row }: { row: RowDef }): ReactNode {
   const { info } = useSettingsCtx();
+  const me3 = useMe3Update().data;
   if (row.tag) return <Tag tone="vio">{row.tag}</Tag>;
-  if (row.id === 'me3' && info?.me3Latest && info.me3Latest !== info.me3Version) return <Tag tone="warn">{info.me3Latest} available</Tag>;
+  if (row.id === 'me3Update' && me3) return me3.update ? <Tag tone="warn">{me3.latest} available</Tag> : <Tag>{!me3.checked ? "couldn't check" : me3.latest ? 'up to date' : me3.installed ?? 'not found'}</Tag>;
   if (row.id === 'installed' && info) return <Tag>{info.version}</Tag>;
   return null;
 }

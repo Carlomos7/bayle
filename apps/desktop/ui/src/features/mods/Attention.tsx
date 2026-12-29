@@ -1,9 +1,9 @@
-import { FolderX, FolderInput, GitMerge, RefreshCw, Wrench } from 'lucide-react';
+import { Download, FolderX, FolderInput, GitMerge, MemoryStick, RefreshCw, Wrench } from 'lucide-react';
 import { dllLabel } from './identity';
 import type { Game, Profile } from '@/api';
 import { Notice } from '@/components/bayle/layout';
 import { Button } from '@/components/ui/button';
-import { useAction, useBuild } from '@/data/hooks';
+import { useAction, useBuild, useMe3Update } from '@/data/hooks';
 import { hasOverhaul } from './status';
 
 export interface AttentionProps {
@@ -21,6 +21,7 @@ export interface AttentionProps {
 export function Attention({ game, profile, onWhy, onMoveIn, onTakeOver, onShowMod, onReinstall, onRemove }: AttentionProps) {
   const { run, pending } = useAction();
   const build = useBuild(profile.id);
+  const me3 = useMe3Update().data;
   const rows = [];
   const updated = !!(game.build && game.lastRunBuild && game.build !== game.lastRunBuild);
   const stale = hasOverhaul(profile) && profile.merge === 'needs';
@@ -48,6 +49,20 @@ export function Attention({ game, profile, onWhy, onMoveIn, onTakeOver, onShowMo
         actions={<><Button size="sm" variant="ghost" onClick={onWhy}>What changed</Button>{rebuild}</>}>
         {changes.length ? `${changes.length === 1 ? changes[0]!.title : `${changes.length} things changed: ${changes.map((c) => c.title.replace(/^You /, 'you ')).join('; ')}`}.` : 'Something it was built from changed.'}
         {toCheck ? ` ${toCheck} of your picks ${toCheck === 1 ? 'deserves' : 'deserve'} a look.` : ' Launch rebuilds for you, about 40 s.'}
+      </Notice>,
+    );
+  }
+  if (me3?.update) {
+    rows.push(
+      <Notice key="me3" tone="info" icon={<Download />} title={`me3 ${me3.latest} is available`} actions={<Button size="sm" disabled={pending} onClick={() => void run((a) => a.updateMe3())}>Update me3</Button>}>
+        You have {me3.installed}. me3 downloads its installer and opens it.
+      </Notice>,
+    );
+  }
+  if (profile.lowMemoryMb) {
+    rows.push(
+      <Notice key="memory" tone="warn" icon={<MemoryStick />} title="This profile gives the game too little memory" actions={<Button size="sm" disabled={pending} onClick={() => void run((a) => a.setProfileOption(profile.id, 'heapMb', 0))}>Use me3's default</Button>}>
+        It sets {profile.lowMemoryMb.toLocaleString()} MB. With less than me3's own default the DLC can fail to load.
       </Notice>,
     );
   }

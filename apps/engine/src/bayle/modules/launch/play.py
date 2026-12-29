@@ -4,10 +4,12 @@ settings and updates have services modules of their own."""
 
 from __future__ import annotations
 
+import contextvars
 import json
 import os
 import re
 import sys
+import threading
 import time
 from collections.abc import Callable
 from dataclasses import dataclass
@@ -59,6 +61,7 @@ def report_exception(exc_type, exc, tb, where="launcher"):
         pass
 
 
+DEFAULT_HEAP_MB = 12288  # what me3 gives Elden Ring when the profile names no size
 TITLE = "Bayle"
 VERSION = __version__
 EXE_NAME = "RoundtableSouls"
@@ -85,6 +88,7 @@ _PROBLEM_TEXT = {
     "game_exe_missing": "game exe missing: {path}",
     "game_exe_setting_missing": "game exe set in Settings is missing: {path}",
     "mod_folder_missing": "{detail} folder is missing",  # detail: the mod's id
+    "memory_low": "the profile gives the game only {detail} MB of memory",
 }
 
 
@@ -155,17 +159,25 @@ class LaunchProfile:
         return out
 
     def warnings(self) -> list[Problem]:
-        """What will not stop Play but leaves a mod out: a mod folder that is gone (me3 skips it)."""
+        """What will not stop Play but can break it: a mod folder that is gone (me3 skips it), a memory pool below me3's
+        default (the DLC can fail to load)."""
         p = Path(self.profile)
         if self.kind != "me3" or not p.is_file():
             return []
         try:
-            rows = profile_tools.package_rows(p.read_text(encoding="utf-8", errors="replace"))
+            text = p.read_text(encoding="utf-8", errors="replace")
         except OSError:
             return []
-        return [
-            Problem("mod_folder_missing", detail=r["id"]) for r in rows if not mod_manage.resolve(p, r["path"]).is_dir()
+        out = [
+            Problem("mod_folder_missing", detail=r["id"])
+            for r in profile_tools.package_rows(text)
+            if not mod_manage.resolve(p, r["path"]).is_dir()
         ]
+        named = profile_tools.read_settings(text)
+        heap = int(named.get("mem_patch_heap_size") or 0)
+        if self.game is games.ELDEN_RING and named.get("mem_patch") is not False and 0 < heap < DEFAULT_HEAP_MB:
+            out.append(Problem("memory_low", detail=str(heap)))
+        return out
 
     def launch_exe(self):
         """What me3 launches with --exe: the installation's own exe, else the custom exe from Settings, else Steam (--game)."""
@@ -438,14 +450,28 @@ def repair_key(game) -> str:
     return "play_repair_after_eldenring" if game is games.ELDEN_RING else "play_repair_after"
 
 
+def _mount_failures(log: Path) -> list[str]:
+    try:
+        return game_checks.me3_mount_failures(log.read_text(encoding="utf-8", errors="replace"))
+    except OSError:
+        return []
+
+
 def _me3_said() -> None:
     """me3's own log of the launch just ended: what its fast loading failing means for the player (backlog M1)."""
-    try:
-        text = ports.me3_log_path().read_text(encoding="utf-8", errors="replace")
-    except OSError:
-        return
-    for said in game_checks.me3_mount_failures(text):
+    for said in _mount_failures(ports.me3_log_path()):
         run_logging.log(f"warning: {said}")
+
+
+def _watch_mounts(notice: Notice, done: threading.Event) -> None:
+    """Say it while the game starts, not after it closes: archives are mounted in its first minutes."""
+    log = ports.me3_log_path()  # the launch starts it over at once, so the first look is at this run's
+    for _ in range(100):
+        if done.wait(3):
+            return
+        if said := _mount_failures(log):
+            notice(said[0])
+            return
 
 
 Notice = Callable[[str], None]  # tells the player at once (a job's: work.jobs.notice); logged either way
@@ -493,14 +519,20 @@ def job_play(
     if online is not None:
         run_logging.log(f"warning: {online}")
     watched = _before_play(launch, loc, notice)
-    ports.launch(
-        launch.game.key,
-        launch.profile,
-        me3=launch.me3_path(),
-        exe_name=loc.game_exe_name(),
-        exe=launch.launch_exe(),
-        extra_args=launch_extra_args(opts, ports.me3_version(launch.me3_path())),
-    )
+    done = threading.Event()
+    ctx = contextvars.copy_context()  # the job the notice and the log path belong to
+    threading.Thread(target=ctx.run, args=(_watch_mounts, notice, done), name="me3-mounts", daemon=True).start()
+    try:
+        ports.launch(
+            launch.game.key,
+            launch.profile,
+            me3=launch.me3_path(),
+            exe_name=loc.game_exe_name(),
+            exe=launch.launch_exe(),
+            extra_args=launch_extra_args(opts, ports.me3_version(launch.me3_path())),
+        )
+    finally:
+        done.set()
     time.sleep(3)
     _after_play(opts, loc, watched, notice)
 

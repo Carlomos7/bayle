@@ -1,7 +1,7 @@
 import type {
   ActionResult, ActivityEntry, ActivityId, AppInfo, AppStatus, BackendEvent, BuildPlan, BuildReport, ClashResolution, ConfigFile, FileFamily, ManifestDifference, OrderSuggestion, PieceHit, SetupManifest, ConfigFileId, ConfigFileRef,
   ConfigValue, CopyId, FileDrop, Game, GameId, InstallPreview, InstallSource, LaunchMode, Mod, ModFile, ModId, ModKind,
-  Leftover, OverhaulSetup, Profile, ProfileId, ProfileSummary, SaveCopy, SaveFile, SaveId, SetupId, Settings, SettingsPatch, SlotRef,
+  GameFolder, Leftover, Me3Update, OverhaulSetup, ProfileOptions, Profile, ProfileId, ProfileSummary, SaveCopy, SaveFile, SaveId, SetupId, Settings, SettingsPatch, SlotRef,
 } from './types';
 
 /**
@@ -39,7 +39,17 @@ export interface BayleApi {
   /** Undo what an overhaul's own installer did, so Bayle can manage it. */
   takeOverInstaller(profileId: ProfileId): Promise<ActionResult>;
 
+  /** The profile's .me3 file as text. crlf is handed back to saveProfileText, which keeps the file's line ends. */
+  getProfileText(profileId: ProfileId): Promise<{ text: string; crlf: boolean }>;
+  /** Rejects with why when the text does not parse; nothing is written then. */
+  saveProfileText(profileId: ProfileId, text: string, crlf: boolean): Promise<ActionResult>;
+  getProfileOptions(profileId: ProfileId): Promise<ProfileOptions>;
+  /** Turning startOnline on is a ban risk: ask the player first. */
+  setProfileOption<K extends 'savefile' | 'startOnline' | 'disableArxan' | 'memPatch' | 'heapMb'>(profileId: ProfileId, key: K, value: ProfileOptions[K]): Promise<ActionResult>;
+
   /* mods in a profile */
+  /** The folder a rename starts from (a DLL's is the folder it sits in). */
+  modFolderName(profileId: ProfileId, modId: ModId): Promise<string>;
   setModsEnabled(profileId: ProfileId, modIds: ModId[], enabled: boolean): Promise<ActionResult>;
   /** New order for one kind. Mods that must stay last are kept last by the backend. */
   reorderMods(profileId: ProfileId, kind: ModKind, orderedIds: ModId[]): Promise<ActionResult>;
@@ -139,6 +149,11 @@ export interface BayleApi {
   /** Zip the logs where the user picks. Returns the path, or null when they cancel. */
   saveSupportLogs(): Promise<string | null>;
   checkForUpdates(): Promise<AppInfo>;
+  getMe3Update(): Promise<Me3Update>;
+  /** me3's own updater: downloads its installer and opens it. */
+  updateMe3(): Promise<ActionResult>;
+  /** ReShade and the upscalers in the current game's folder. Reads only. */
+  getGameFolder(): Promise<GameFolder>;
 
   /* desktop */
   pickFile(opts: { title: string; filters?: { name: string; extensions: string[] }[] }): Promise<string | null>;

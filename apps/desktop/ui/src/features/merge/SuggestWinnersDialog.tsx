@@ -92,7 +92,7 @@ function SuggestionRow({ profile: p, s, checked, onChecked }: { profile: Profile
   const [open, setOpen] = useState(false);
   return (
     <li data-suggestion={s.id} className={cn('rounded-lg border px-3 py-2.5', checked ? 'border-accent/40 bg-panel' : 'border-line2')}>
-      <label className="flex items-start gap-2.5">
+      <label className="-m-1 flex items-start gap-2.5 rounded-xs p-1 hover:bg-hover">
         <Checkbox checked={checked} onCheckedChange={(c) => onChecked(!!c)} aria-label={s.title} />
         <span className="min-w-0">
           <span className="block text-body font-medium">{s.title}</span>

@@ -69,10 +69,8 @@ export function buildSchema(games: Game[]): RowDef[] {
     ...playable.map((g): RowDef => ({ id: `game-${g.id}`, section: 'locations', label: g.name, kind: { type: 'path', pick: 'file', filters: [{ name: 'Game program', extensions: ['exe'] }] }, paths: [['paths', 'games', g.id]], noDefault: true, help: g.build ? `Found in the Steam library · build ${g.build}` : undefined, keywords: 'game folder steam exe' })),
     { id: 'me3', section: 'locations', label: 'me3', kind: { type: 'path', pick: 'file' }, paths: [['paths', 'me3']], noDefault: true, keywords: 'mod engine loader', help: 'Bayle never replaces me3 itself.' },
     { id: 'profiles', section: 'locations', label: 'Profiles folder', kind: { type: 'path', pick: 'folder' }, paths: [['paths', 'profiles']], noDefault: true },
-    { id: 'sharedMods', section: 'locations', label: 'Shared mods', kind: { type: 'path', pick: 'folder' }, paths: [['paths', 'sharedMods']], noDefault: true, help: 'One folder of mods that every profile can use.', keywords: 'library' },
 
     sw('autoRebuild', 'launch', 'Merged mods', 'Rebuild merged mods before launch', ['launch', 'autoRebuild'], 'When mods, their order or the game changed, Launch rebuilds first. Off: Launch asks.'),
-    sw('installOverhauls', 'launch', 'Merged mods', 'Install overhauls with Bayle', ['launch', 'installOverhauls'], 'Installing a mod offers to merge it with your other mods. Every change is shown first, and Undo in Activity takes it back.'),
     sw('bootBoost', 'launch', 'me3 options', 'Boot boost', ['launch', 'bootBoost'], 'Starts the game faster by keeping a decrypted copy of its archive indexes. Off passes `--no-boot-boost`.'),
     sw('showLogos', 'launch', 'me3 options', 'Show intro logos', ['launch', 'showLogos'], 'me3 skips the publisher logos by default. On passes `--show-logos`.'),
     sw('diagnostics', 'launch', 'me3 options', 'Diagnostics', ['launch', 'diagnostics'], 'More detail for troubleshooting; slower start, bigger log. Passes `--diagnostics`.'),
@@ -82,11 +80,10 @@ export function buildSchema(games: Game[]): RowDef[] {
     sw('offlineSkipOverhaul', 'launch', 'Offline play', 'Skip the overhaul too', ['launch', 'offlineSkipOverhaul'], 'Launch Offline already turns off Seamless Co-op and online play.'),
     sw('offlineStartSteam', 'launch', 'Offline play', 'Start Steam if needed', ['launch', 'offlineStartSteam'], 'Pick Start in Offline Mode if Steam asks.'),
     sw('offlineSkipConfirm', 'launch', 'Offline play', 'Skip the confirmation', ['launch', 'offlineSkipConfirm']),
-    { id: 'steamShortcut', section: 'launch', group: 'Steam', label: 'Steam shortcuts', kind: { type: 'action' }, paths: [], help: 'Point them at Bayle so Gaming Mode launches with mods. `--game er --play` runs a session without the window.', keywords: 'deck gaming mode' },
 
     { id: 'repair', section: 'backups', label: 'Repair saves after quitting', kind: { type: 'perGame' }, paths: playable.map((g): SettingPath => ['saves', 'repairAfterQuit', g.id]), labels: playable.map((g) => g.name), help: "Re-signs the save's encrypted sections so the game accepts it. Leave both on." },
     sw('backupBeforeLaunch', 'backups', undefined, 'Back up saves before launch', ['saves', 'backupBeforeLaunch'], 'Off by default: the game keeps its own backup and each repair makes a copy anyway.'),
-    { id: 'keep', section: 'backups', label: 'Keep', kind: { type: 'units', units: ['copies', 'days'] }, paths: [['saves', 'keepCopies'], ['saves', 'keepDays']], help: 'The newest copies of each save, plus everything from recent days.', keywords: 'rotation retention' },
+    { id: 'keep', section: 'backups', label: 'Keep', kind: { type: 'units', units: ['copies'] }, paths: [['saves', 'keepCopies']], help: 'The newest copies of each save. Copies you keep yourself never rotate out.', keywords: 'rotation retention' },
     { id: 'backupsFolder', section: 'backups', label: 'Backups folder', kind: { type: 'path', pick: 'none' }, paths: [['paths', 'backups']], noDefault: true },
 
     { id: 'theme', section: 'appearance', label: 'Theme', kind: { type: 'theme' }, paths: [['appearance', 'theme']], keywords: 'dark light bayle tarnished colour color' },
@@ -97,15 +94,15 @@ export function buildSchema(games: Game[]): RowDef[] {
     { id: 'installed', section: 'updates', label: 'Installed', kind: { type: 'action' }, paths: [], keywords: 'version check' },
     { id: 'channel', section: 'updates', label: 'Channel', kind: { type: 'segmented', options: [{ value: 'stable', label: 'Stable' }, { value: 'beta', label: 'Beta' }] }, paths: [['updates', 'channel']], help: 'Beta gets new features first.' },
     sw('checkOnStart', 'updates', undefined, 'Check on start', ['updates', 'checkOnStart'], 'At most once an hour, from GitHub. You choose when to install.'),
-    sw('me3Notices', 'updates', undefined, 'Tell me about me3 updates', ['updates', 'me3Notices'], 'Once a day. A notice only; nothing is installed.'),
+    sw('me3Notices', 'updates', undefined, 'Tell me about me3 updates', ['updates', 'me3Notices'], 'Asks GitHub at most once an hour. Nothing is installed until you press Update.'),
+    { id: 'me3Update', section: 'updates', label: 'me3', kind: { type: 'action' }, paths: [], help: 'me3 downloads its own installer and opens it.', keywords: 'mod engine loader version' },
 
     { id: 'supportLogs', section: 'logs', label: 'Save logs for support', kind: { type: 'action' }, paths: [], help: 'One .zip with the logs, your profile files and system info. Paths are anonymised.' },
-    { id: 'logsFolder', section: 'logs', label: 'Logs folder', kind: { type: 'path', pick: 'none' }, paths: [['paths', 'logs']], noDefault: true },
-    { id: 'keepLogs', section: 'logs', label: 'Keep logs for', kind: { type: 'segmented', numeric: true, options: [{ value: '7', label: '7 days' }, { value: '30', label: '30 days' }, { value: '90', label: '90 days' }] }, paths: [['logs', 'keepDays']] },
+    { id: 'openLogs', section: 'logs', label: 'Logs folder', kind: { type: 'action' }, paths: [] },
 
     key('k-launch', 'Everywhere', 'Launch', ['Ctrl', 'L']),
     key('k-search', 'Everywhere', 'Search anything', ['Ctrl', 'K']),
-    key('k-pages', 'Everywhere', 'Go to a page', ['Ctrl', '1…6']),
+    key('k-pages', 'Everywhere', 'Go to a page', ['Ctrl', '1…7']),
     key('k-new', 'Everywhere', 'New profile', ['Ctrl', 'N']),
     key('k-install', 'Everywhere', 'Install mod', ['Ctrl', 'O']),
     key('k-rescan', 'Everywhere', 'Rescan mods and saves', ['F5']),
@@ -178,6 +175,6 @@ export function rowMatches(row: RowDef, q: string, sectionTitle: string): boolea
 /** Help line that depends on live info. */
 export function liveHelp(row: RowDef, me3Version?: string): string | undefined {
   if (row.id === 'me3' && me3Version) return `Version ${me3Version}. ${row.help ?? ''}`;
-  if (row.id === 'installed') return 'Checked a few minutes ago. Bayle checks again on the next start.';
+  if (row.id === 'installed') return 'Bayle checks when it starts, at most once an hour.';
   return row.help;
 }

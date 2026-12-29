@@ -207,6 +207,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/games/folder": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Games Folder
+         * @description ReShade and the upscalers in the current game's folder; reads only. Errors: no_game, not_installed.
+         */
+        get: operations["games_folder"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/games/select": {
         parameters: {
             query?: never;
@@ -2984,6 +3004,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/settings/clear_boot_cache": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Settings Clear Boot Cache
+         * @description me3's boot boost files; it makes them again. Errors: busy, game_running, clear_failed.
+         */
+        post: operations["settings_clear_boot_cache"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/settings/clear_leftovers": {
         parameters: {
             query?: never;
@@ -3072,6 +3112,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/settings/me3_update": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Settings Me3 Update */
+        get: operations["settings_me3_update"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/settings/move_all": {
         parameters: {
             query?: never;
@@ -3134,6 +3191,26 @@ export interface paths {
         put?: never;
         /** Settings Set */
         post: operations["settings_set"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/settings/update_me3": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Settings Update Me3
+         * @description me3's own updater as a job: it downloads and opens me3's installer. Errors: me3_missing, busy.
+         */
+        post: operations["settings_update_me3"];
         delete?: never;
         options?: never;
         head?: never;
@@ -3314,6 +3391,11 @@ export interface components {
             state: string | null;
             /** Tool */
             tool: string;
+        };
+        /** CacheCleared */
+        CacheCleared: {
+            /** Files */
+            files: number;
         };
         /** CancelledEvent */
         CancelledEvent: {
@@ -3940,6 +4022,13 @@ export interface components {
             /** Profile */
             profile: string;
         };
+        /** GameFolder */
+        GameFolder: {
+            /** Folder */
+            folder: string;
+            /** Tools */
+            tools: components["schemas"]["GameTool"][];
+        };
         /** GameItem */
         GameItem: {
             /** Current */
@@ -3986,6 +4075,21 @@ export interface components {
              * @enum {string}
              */
             type: "game.state";
+        };
+        /** GameTool */
+        GameTool: {
+            /** Files */
+            files: string[];
+            /** Key */
+            key: string;
+            /** Last Loaded */
+            last_loaded: number | null;
+            /** Name */
+            name: string;
+            /** Problems */
+            problems: string[];
+            /** Version */
+            version: string | null;
         };
         /** GamesPage */
         GamesPage: {
@@ -4430,6 +4534,17 @@ export interface components {
             /** Start Online */
             start_online: number;
         };
+        /** Me3Update */
+        Me3Update: {
+            /** Checked */
+            checked: boolean;
+            /** Latest */
+            latest: string | null;
+            /** Update */
+            update: boolean;
+            /** Version */
+            version: string | null;
+        };
         /** Me3Version */
         Me3Version: {
             /** Version */
@@ -4638,6 +4753,11 @@ export interface components {
              */
             type: "navigate";
         };
+        /**
+         * NoParams
+         * @description A route that takes nothing; as a query model it still refuses unknown query parameters.
+         */
+        NoParams: Record<string, never>;
         /** NoticeClosed */
         NoticeClosed: {
             /** Key */
@@ -6615,6 +6735,26 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["GamesPage"];
+                };
+            };
+        };
+    };
+    games_folder: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GameFolder"];
                 };
             };
         };
@@ -11295,6 +11435,39 @@ export interface operations {
             };
         };
     };
+    settings_clear_boot_cache: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NoParams"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CacheCleared"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     settings_clear_leftovers: {
         parameters: {
             query?: never;
@@ -11421,6 +11594,26 @@ export interface operations {
             };
         };
     };
+    settings_me3_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Me3Update"];
+                };
+            };
+        };
+    };
     settings_move_all: {
         parameters: {
             query?: never;
@@ -11540,6 +11733,39 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["SettingChanged"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    settings_update_me3: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NoParams"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["JobStarted"];
                 };
             };
             /** @description Validation Error */

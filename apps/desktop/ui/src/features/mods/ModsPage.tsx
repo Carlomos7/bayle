@@ -19,6 +19,7 @@ import { BulkBar } from './BulkBar';
 import { ModPanel } from './ModPanel';
 import { Attention } from './Attention';
 import { AttachDialog, ManageProfileMenu, MoveInDialog, RemoveDialog, RenameModDialog, TakeOverDialog } from './ProfileFlows';
+import { ProfileOptionsDialog, ProfileTextDialog } from './ProfileFile';
 import { byKind, hasOverhaul, matchesFilter, modStatus, type ModFilter } from './status';
 
 /** Apply a pending drag before the backend answers, so the row stays where it was dropped. */
@@ -64,6 +65,8 @@ function ModsView({ game, loaded }: { game: NonNullable<ReturnType<typeof useCur
   const [dropOverhaul, setDropOverhaul] = useState(false);
   const [suggest, setSuggest] = useState(false);
   const [share, setShare] = useState(false);
+  const [editText, setEditText] = useState(false);
+  const [options, setOptions] = useState(false);
   const build = useBuild(profile?.id);
   const searchRef = useRef<HTMLInputElement>(null);
 
@@ -178,8 +181,8 @@ function ModsView({ game, loaded }: { game: NonNullable<ReturnType<typeof useCur
         <PageHeader eyebrow={<>Mods <span aria-hidden>·</span> {game.name}{game.lastPlayed && <><span aria-hidden>·</span> {game.lastPlayed}</>}</>}
           title={profile.name}
           subtitle={<>
-            {ovh && profile.merge !== 'needs' && <StatusChip tone="ok" onClick={() => go.openMerge()} title="Open Merge"><GitMerge className="size-3" />Merged game data: up to date</StatusChip>}
-            <ManageProfileMenu profile={profile} profileCount={profiles.data?.length ?? 1} onMoveIn={() => setMoveIn(true)} onTakeOver={() => setTakeOver(true)} onRemoveOverhaul={() => setDropOverhaul(true)} />
+            {ovh && profile.merge === 'ok' && <StatusChip tone="ok" onClick={() => go.openMerge()} title="Open Merge"><GitMerge className="size-3" />Merged game data: up to date</StatusChip>}
+            <ManageProfileMenu profile={profile} profileCount={profiles.data?.length ?? 1} onMoveIn={() => setMoveIn(true)} onTakeOver={() => setTakeOver(true)} onRemoveOverhaul={() => setDropOverhaul(true)} onOptions={() => setOptions(true)} />
           </>} />
 
         <Attention game={game} profile={profile} onWhy={() => go.openMerge()} onMoveIn={() => setMoveIn(true)} onTakeOver={() => setTakeOver(true)}
@@ -200,7 +203,7 @@ function ModsView({ game, loaded }: { game: NonNullable<ReturnType<typeof useCur
             item('Add a folder that is not loaded…', () => void addFolder(), { icon: <FolderPlus /> }),
             item('Share setup with friends…', () => setShare(true), { icon: <Upload />, hint: 'versions and fingerprints, no files' }),
             sep,
-            item('Edit as text', () => toast({ kind: 'info', title: 'Edit as text', detail: `Opens ${profile.name}.me3 in a text editor view.` }), { icon: <FileCode2 /> }),
+            item('Edit as text…', () => setEditText(true), { icon: <FileCode2 /> }),
           ]} trigger={<Button iconOnly aria-label="More" title="More" icon={<MoreHorizontal />} />} />
         </Toolbar>
 
@@ -229,6 +232,8 @@ function ModsView({ game, loaded }: { game: NonNullable<ReturnType<typeof useCur
       {profile.outsidePath && <MoveInDialog profile={profile} open={moveIn} onOpenChange={setMoveIn} />}
       <TakeOverDialog profile={profile} open={takeOver} onOpenChange={setTakeOver} />
       <SuggestWinnersDialog profile={profile} open={suggest} onOpenChange={setSuggest} />
+      {editText && <ProfileTextDialog profile={profile} onClose={() => setEditText(false)} />}
+      {options && <ProfileOptionsDialog profile={profile} onClose={() => setOptions(false)} />}
       <ShareSetupDialog profile={profile} open={share} onOpenChange={setShare} />
       {ovhMod?.setupId && (
         <ConfirmDialog open={dropOverhaul} onOpenChange={setDropOverhaul} danger confirmLabel={`Remove ${ovhMod.name}`}

@@ -551,9 +551,7 @@ def test_the_services_leave_the_undo_records_activity_offers(world, monkeypatch)
     from bayle.modules.mods import service
 
     settings_file.save_settings(overhaul_install=False)
-    assert not service.overhaul_preview_on(world.loc)  # switched off
-    settings_file.save_settings(overhaul_install=True)
-    assert service.overhaul_preview_on(world.loc)
+    assert service.overhaul_preview_on(world.loc)  # an old "off" no longer hides it
     undos = []
     monkeypatch.setattr(run_logging, "set_undo", lambda d: undos.append(d))
     p = service.preview_overhaul_install(world.profile, world.download, loc=world.loc)
@@ -693,16 +691,12 @@ def test_turn_off_makes_the_mod_ordinary_and_undo_puts_the_setup_back(world):
 # ----------------------------------------------------------------------------- the generic setup needs no shipped config
 def test_the_setup_is_offered_with_the_switch_on_even_with_no_shipped_config(world, monkeypatch, tmp_path):
     from bayle.adapters.overhauls import recipes as overhaul_recipes
-    from bayle.adapters.persistence import settings_file
     from bayle.modules.mods import service
 
     empty = tmp_path / "no-shipped"
     empty.mkdir()
     monkeypatch.setattr(overhaul_recipes, "SHIPPED_DIR", empty)
     assert service.installable_overhauls("eldenring") == []
-    settings_file.save_settings(overhaul_install=False)
-    assert not service.overhaul_preview_on(world.loc)  # switch off: hidden
-    settings_file.save_settings(overhaul_install=True)
     assert service.overhaul_preview_on(world.loc)
     text = service.overhaul_switch_text("eldenring")
     assert "Lets you set up any mod as an overhaul" in text and "none for this game" not in text

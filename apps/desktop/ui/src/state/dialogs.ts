@@ -18,12 +18,15 @@ export type GlobalDialog =
 
 interface DialogStore {
   open: GlobalDialog | null;
+  /** Counts every `show`, so showing the same dialog again (the same file dropped twice) starts it afresh. */
+  seq: number;
   show: (d: GlobalDialog) => void;
   close: () => void;
 }
 
 export const useDialogs = create<DialogStore>((set) => ({
   open: null,
-  show: (open) => set({ open }),
+  seq: 0,
+  show: (open) => set((s) => ({ open, seq: s.seq + 1 })),
   close: () => set({ open: null }),
 }));

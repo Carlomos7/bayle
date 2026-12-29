@@ -4,7 +4,7 @@ import { Check, ChevronRight } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
 export const menuContentClass = 'z-50 min-w-[220px] max-w-[340px] overflow-hidden rounded-lg border border-line2 bg-panel p-[5px] shadow-pop data-[state=open]:animate-in data-[state=open]:fade-in-0 data-[state=closed]:animate-out data-[state=closed]:fade-out-0';
-export const menuItemClass = "relative flex min-h-8 cursor-default items-center gap-2.5 rounded-xs px-2.5 py-1 text-body text-t1 outline-hidden select-none data-[highlighted]:bg-press data-[disabled]:text-t4 data-[variant=destructive]:text-bad data-[variant=destructive]:data-[highlighted]:bg-bad-bg [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4 [&_svg:not([class*='text-'])]:text-t3 data-[variant=destructive]:[&_svg]:text-bad!";
+export const menuItemClass = "relative flex min-h-8 items-center gap-2.5 rounded-xs px-2.5 py-1 text-body text-t1 outline-hidden select-none data-[highlighted]:bg-press data-[disabled]:text-t4 data-[variant=destructive]:text-bad data-[variant=destructive]:data-[highlighted]:bg-bad-bg [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4 [&_svg:not([class*='text-'])]:text-t3 data-[variant=destructive]:[&_svg]:text-bad!";
 
 function DropdownMenu(props: React.ComponentProps<typeof DropdownMenuPrimitive.Root>) { return <DropdownMenuPrimitive.Root data-slot="dropdown-menu" {...props} />; }
 function DropdownMenuTrigger(props: React.ComponentProps<typeof DropdownMenuPrimitive.Trigger>) { return <DropdownMenuPrimitive.Trigger data-slot="dropdown-menu-trigger" {...props} />; }

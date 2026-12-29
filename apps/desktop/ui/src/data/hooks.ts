@@ -1,4 +1,4 @@
-import { useCallback, useState } from 'react';
+import { useCallback, useMemo, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import type { ActionResult, BayleApi, Game, Profile } from '@/api';
 import { useApi } from './ApiProvider';
@@ -9,6 +9,9 @@ import { useUi } from '@/state/ui';
 /* ------------------------------------------------------------------ reads */
 
 export const useAppInfo = () => { const api = useApi(); return useQuery({ queryKey: qk.appInfo, queryFn: () => api.getAppInfo() }); };
+export const useMe3Update = () => { const api = useApi(); return useQuery({ queryKey: qk.me3Update, queryFn: () => api.getMe3Update() }); };
+export const useGameFolder = () => { const api = useApi(); return useQuery({ queryKey: qk.gameFolder, queryFn: () => api.getGameFolder() }); };
+export const useProfileOptions = (profileId: string) => { const api = useApi(); return useQuery({ queryKey: qk.profileOptions(profileId), queryFn: () => api.getProfileOptions(profileId) }); };
 export const useGames = () => { const api = useApi(); return useQuery({ queryKey: qk.games, queryFn: () => api.getGames() }); };
 export const useProfiles = (gameId: string) => { const api = useApi(); return useQuery({ queryKey: qk.profiles(gameId), queryFn: () => api.listProfiles(gameId) }); };
 export const useProfile = (profileId: string | undefined) => { const api = useApi(); return useQuery({ queryKey: qk.profile(profileId ?? ''), queryFn: () => api.getProfile(profileId!), enabled: !!profileId }); };
@@ -36,7 +39,10 @@ export function useCurrent(): { game: Game | undefined; profile: Profile | undef
   // The engine says which game it works on; the app's own choice only counts when it does not.
   const game = games.data?.find((g) => g.current) ?? games.data?.find((g) => g.id === gameId) ?? games.data?.[0];
   const prof = useProfile(game?.supported ? game.activeProfileId : undefined);
-  return { game, profile: prof.data, loading: games.isLoading || prof.isLoading };
+  // Whether the merged data is current is the build's to say; until it answers, nothing claims it is up to date.
+  const state = useBuild(prof.data?.id).data?.state;
+  const profile = useMemo<Profile | undefined>(() => prof.data && { ...prof.data, merge: state === 'stale' ? 'needs' : state === 'ready' ? 'ok' : 'none' }, [prof.data, state]);
+  return { game, profile, loading: games.isLoading || prof.isLoading };
 }
 
 /** "3 of 5 mods on" for a profile menu; nothing when the backend reports no counts. */

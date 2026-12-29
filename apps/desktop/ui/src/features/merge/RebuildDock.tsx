@@ -49,7 +49,7 @@ export function RebuildDock({ profile: p, build: b }: { profile: Profile; build:
         </div>
       )}
       <div className="flex flex-wrap items-center gap-x-3 gap-y-2 px-4 py-2.5">
-        <button type="button" aria-expanded={open} onClick={() => setOpen(!open)} className="flex min-w-0 flex-1 flex-col items-start text-left">
+        <button type="button" aria-expanded={open} onClick={() => setOpen(!open)} className="-mx-1.5 flex min-w-0 flex-1 flex-col items-start rounded-xs px-1.5 text-left hover:bg-hover">
           <span className="flex items-center gap-1.5 text-body font-semibold"><span className="size-1.5 rounded-full bg-accent" />Rebuild to apply{open ? <ChevronDown className="size-3.5 text-t3" /> : <ChevronRight className="size-3.5 text-t3" />}</span>
           <span className="text-xs text-t3 max-[560px]:hidden">{why}{auto ? '. Launch also does it first.' : ''}</span>
           {waiting.length > 0 && <span className="mt-0.5 text-xs text-warn max-[560px]:hidden">{waiting.map((c) => c.piece).join(', ')} still needs your decision. Until then the mod that loads later is used.</span>}

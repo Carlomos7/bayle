@@ -17,7 +17,7 @@ function Chip({ outcome, count, active, onClick }: { outcome: Outcome; count: nu
   return (
     <Tooltip content={<span>{o.label}: {o.hint}</span>}>
       <button type="button" onClick={onClick} aria-pressed={active}
-        className={cn('inline-flex h-[22px] items-center gap-1 rounded-xs px-1.5 text-caption font-medium tabular-nums whitespace-nowrap transition-[box-shadow,filter] hover:brightness-110', o.chip, active && 'shadow-[0_0_0_1.5px_var(--accent-ring)]')}>
+        className={cn('inline-flex h-[22px] items-center gap-1 rounded-xs px-1.5 text-caption font-medium tabular-nums whitespace-nowrap transition-[box-shadow,filter] hover:brightness-110', o.chip, active ? 'shadow-[0_0_0_1.5px_var(--accent-ring)]' : 'hover:shadow-[inset_0_0_0_1px_currentColor]')}>
         <b className="font-semibold">{fmt(count)}</b><span className="opacity-80">{o.label.toLowerCase()}</span>
       </button>
     </Tooltip>

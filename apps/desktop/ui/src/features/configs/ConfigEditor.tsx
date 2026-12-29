@@ -6,7 +6,7 @@ import { Button } from '@/components/ui/button';
 import { Switch } from '@/components/bayle/controls';
 import { DropdownMenu, item, sep } from '@/components/bayle/menu';
 import { SectionLabel } from '@/components/bayle/layout';
-import { plural } from '@/lib/utils';
+import { cn, plural } from '@/lib/utils';
 import { FieldRow } from './FieldRow';
 import { MarkdownView, TextEditor } from './TextEditor';
 import { isMarkdown, isTextOnly, type ConfigDraft } from './useConfigDraft';
@@ -43,7 +43,7 @@ export function ConfigEditor({ profileId, file, draft, onSave, saving }: ConfigE
           <div className="mt-0.5 truncate font-mono text-xs text-t4" title={file.path}>{file.path}</div>
         </div>
         {!textOnly && (
-          <label className="flex items-center gap-2 text-xs text-t2" title={lockReason}>
+          <label className={cn('flex items-center gap-2 text-xs text-t2', !lockReason && 'hover:text-t1')} title={lockReason}>
             Edit as text
             <Switch checked={asText} onCheckedChange={toggleText} disabled={!!lockReason} aria-label="Edit as text" />
           </label>

@@ -132,7 +132,7 @@ export function createMockApi(engine?: MockEngine): BayleApi {
   const markMerge = (p: Profile, mods: Mod[], change?: BuildChange) => { if (hasOverhaul(p) && mods.some((m) => m.kind === 'package' && !m.staysLast)) stale(p, change ?? { kind: 'toggled', title: 'Mods changed' }); };
 
   const api: BayleApi = {
-    async getAppInfo(): Promise<AppInfo> { await latency(); return { version: '3.14.1', me3Version: '0.9.2', me3Latest: '0.9.3', update: { version: '3.15.0', channel: 'beta' }, platform: 'Windows 11 · Qt 6.11', dataFolder: '%LOCALAPPDATA%\\Carlomos7.Bayle' }; },
+    async getAppInfo(): Promise<AppInfo> { await latency(); return { version: '3.14.1', me3Version: '0.9.2', update: { version: '3.15.0', channel: 'beta' }, platform: 'Windows 11 · Qt 6.11', dataFolder: '%LOCALAPPDATA%\\Carlomos7.Bayle' }; },
     async getStatus() { return clone(db.status); },
     subscribe(listener) { listeners.add(listener); return () => listeners.delete(listener); },
 
@@ -611,6 +611,20 @@ export function createMockApi(engine?: MockEngine): BayleApi {
       (Object.keys(patch) as (keyof Settings)[]).forEach((k) => { Object.assign(db.settings[k], patch[k]); });
       emit({ type: 'changed', scope: 'settings' }); return clone(db.settings);
     },
+    async getMe3Update() { await latency(); return { installed: '0.9.2', latest: '0.9.3', update: true, checked: true }; },
+    async updateMe3() { await wait(800); return { message: "me3's installer is open", detail: 'Follow it to finish the update.' }; },
+    async getGameFolder() {
+      await latency();
+      return { folder: 'C:\\Games\\ELDEN RING\\Game', tools: [
+        { key: 'reshade', name: 'ReShade', version: '6.9.1', files: ['ReShade64.dll'], lastLoaded: new Date(), problems: [] },
+        { key: 'gpc', name: 'GPC-Upscaler', version: '1.0.38', files: ['d3d12.dll'], problems: ["GPC-Upscaler is set to load ReShade, but ReShade64.dll isn't here."] },
+      ] };
+    },
+    async modFolderName(pid, modId) { await latency(); return profile(pid).mods.find((m) => m.id === modId)?.folder.split('\\').pop() ?? ''; },
+    async getProfileText(pid) { await latency(); return { text: `profileVersion = "v1"\n\n# ${profile(pid).name}\n`, crlf: false }; },
+    async saveProfileText(pid) { await latency(); return { message: `Saved ${profile(pid).name}` }; },
+    async getProfileOptions() { await latency(); return { savefile: '', startOnline: 'off', disableArxan: 'default', memPatch: 'default', heapMb: 0, heapApplies: true, heapShown: true }; },
+    async setProfileOption() { await latency(); return { message: 'Saved the profile settings' }; },
     async clearBootBoostCache() { await wait(300); },
     async checkMoveProfiles() { await latency(); return { profiles: 3, size: 4.2 * 2 ** 30, free: 120 * 2 ** 30 }; },
     async moveProfiles(folder) {

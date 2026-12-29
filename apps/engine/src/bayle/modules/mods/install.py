@@ -110,6 +110,17 @@ def overhaul_hint(unpacked: Path, root: Path) -> dict | None:
     return None
 
 
+def _own_installer(folder: Path, kind: str) -> str | None:
+    """The setup program of a download that is one (a tool for the game's folder, not a mod): an .exe or .msi named like
+    an installer, with no game files beside it."""
+    if kind == "package":
+        return None
+    for p in sorted(Path(folder).rglob("*")):
+        if p.suffix.lower() in {".exe", ".msi"} and re.search(r"(?<!un)(install|setup)", p.stem, re.I):
+            return p.name
+    return None
+
+
 def contents(root: Path, kind: str) -> list[dict]:
     """What sits at the top of a mod, grouped, with whether it installs by default:
     game (game folders and files), regulation (regulation.bin), dll, settings (a DLL mod's own files), doc
@@ -344,6 +355,11 @@ def _plan(profile: Path, folder: Path, temp: bool, default_name: str, name, pkg_
             "This is a whole me3 profile, not a mod. Copy its .me3 next to yours and pick it as a profile instead."
         )
         plan["profiles_inside"] = [str(m.relative_to(folder)) for m in folder.rglob("*.me3")]
+    elif setup := _own_installer(folder, d["kind"]):
+        plan["error"] = (
+            f"This download has its own installer ({setup}), so Bayle can't install it as a mod. Unpack it, close the "
+            "game and run that installer. The Game folder page then shows what it added."
+        )
     elif d["kind"] == "unknown":
         plan["error"] = (
             "No game folders (parts, chr, msg, ...), no regulation.bin, no known game file and no DLL found in here."
@@ -365,6 +381,11 @@ def _plan(profile: Path, folder: Path, temp: bool, default_name: str, name, pkg_
         plan["entries"] = [
             {"kind": "native", "path": rel(profile, plan["dest"] / p.relative_to(d["root"]))} for p in d["dlls"]
         ]
+    if plan.get("entries"):
+        options = native_options(profile, folder)
+        for e in plan["entries"]:
+            if e["kind"] == "native":
+                e.update(options.get(Path(e["path"]).name.lower(), {}))
     if plan.get("dest") and Path(plan["dest"]).exists():
         plan["exists"] = True
         try:
@@ -398,6 +419,43 @@ def _plan(profile: Path, folder: Path, temp: bool, default_name: str, name, pkg_
 
         plan.update(merge.offer(profile, d["root"], plan["regulation_packages"], loc=loc))
     return plan
+
+
+_ORDER_WORDS = re.compile(r"\bload\s+[`'\"]?([\w.\-]+\.dll)[`'\"]?\s+(before|after)\s+[`'\"]?([\w.\-]+\.dll)", re.I)
+_NATIVE_OPTIONS = ("load_early", "initializer", "finalizer", "load_before", "load_after")
+
+
+def native_options(profile: Path, unpacked: Path) -> dict[str, dict]:
+    """How the mod's author says its DLLs load, by DLL name: the options in a .me3 the download ships as an example, and
+    "load a.dll before b.dll" in its notes or settings (only for a b.dll the profile has; a starts early when b does,
+    as me3 puts early DLLs first). Every dependency is optional, so a mod that is not there never stops me3."""
+    out: dict[str, dict] = {}
+    files = [p for p in Path(unpacked).rglob("*") if p.is_file()]
+    for f in (p for p in files if p.suffix.lower() == ".me3"):
+        try:
+            shipped = entries(f)
+        except Exception:  # an example that does not read says nothing
+            continue
+        for e in shipped:
+            opts = {k: e[k] for k in _NATIVE_OPTIONS if e.get(k)}
+            if e["kind"] == "native" and e.get("path") and opts:
+                for k in ("load_before", "load_after"):
+                    if k in opts:
+                        opts[k] = [{"id": d["id"], "optional": True} for d in opts[k]]
+                out[re.split(r"[\\/]", e["path"])[-1].lower()] = opts
+    here = {Path(e["path"]).name.lower(): e for e in entries(profile) if e["kind"] == "native" and e.get("path")}
+    for f in (p for p in files if p.suffix.lower() in {".txt", ".md", ".ini", ".toml"} and p.stat().st_size < 262144):
+        for mine, side, other in _ORDER_WORDS.findall(f.read_text(encoding="utf-8", errors="replace")):
+            there = here.get(other.lower())
+            if there is None or mine.lower() == other.lower():
+                continue
+            opts = out.setdefault(mine.lower(), {})
+            deps = opts.setdefault(f"load_{side.lower()}", [])
+            if all(d["id"].lower() != other.lower() for d in deps):
+                deps.append({"id": Path(there["path"]).name, "optional": True})
+            if side.lower() == "before" and there.get("load_early"):
+                opts["load_early"] = True
+    return out
 
 
 def _same_case(dest: Path) -> Path:

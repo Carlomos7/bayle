@@ -32,7 +32,7 @@ function Item({ sel, selected, onSelect, icon, title, line, right, warn, dim, dr
     <button ref={setNodeRef} type="button" onClick={() => onSelect(sel)} aria-current={on ? 'true' : undefined}
       className={cn(
         'relative grid w-full grid-cols-[18px_1fr_auto] items-center gap-x-2.5 rounded-sm border px-2.5 py-2 text-left transition-colors',
-        on ? 'border-accent/45 bg-accent-soft before:absolute before:top-2 before:bottom-2 before:-left-px before:w-[3px] before:rounded-r-xs before:bg-accent' : 'border-line bg-panel hover:border-line2 hover:bg-hover',
+        on ? 'border-accent/45 bg-accent-soft before:absolute before:top-2 before:bottom-2 before:-left-px before:w-[3px] before:rounded-r-xs before:bg-accent hover:border-accent' : 'border-line bg-panel hover:border-line2 hover:bg-hover',
         isOver && 'border-accent bg-accent-soft shadow-[0_0_0_2px_var(--accent-ring)]',
         dim && 'opacity-70',
       )}>
@@ -70,7 +70,7 @@ function Section({ title, count, note, open, onToggle, children }: { title: stri
   return (
     <div className="flex flex-col gap-1.5">
       {collapsible
-        ? <button type="button" aria-expanded={open} onClick={onToggle} className="rounded-xs px-1 py-1 text-left hover:bg-hover">{head}</button>
+        ? <button type="button" aria-expanded={open} onClick={onToggle} className="rounded-xs px-1 py-1 text-left hover:bg-hover hover:brightness-125">{head}</button>
         : <div className="px-1 py-1">{head}</div>}
       {(!collapsible || open) && <div className="flex flex-col gap-1.5">{children}</div>}
     </div>

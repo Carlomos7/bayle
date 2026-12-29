@@ -18,7 +18,7 @@ import type { InstallPreview } from '../../types';
 import type { components } from '../engine.gen';
 import type { Gateway } from '../hub';
 import { GatewayError } from '../transport';
-import { bytes, forget, runJob, said } from './modsCommon';
+import { baseName, bytes, forget, runJob, said } from './modsCommon';
 
 const OP = {
   sources: 'mod_install_sources',
@@ -44,6 +44,7 @@ interface EnginePlan {
   overhaul?: { refusal?: string } | null;
   root?: string;
   unpacked?: string;
+  entries?: { kind: string; path: string; load_early?: boolean; load_before?: { id: string }[]; load_after?: { id: string }[] }[];
 }
 interface Opened extends Omit<components['schemas']['Opened'], 'plan'> { plan: EnginePlan }
 
@@ -65,6 +66,14 @@ function toPreview(source: string, plan: EnginePlan, overhaulOn: boolean, instal
   const overhaul = plan.option === 'matched' && offered;
   const choice = plan.kind === 'package' && offered && (plan.option === 'suggested' || plan.option === 'plain');
   if (!overhaul && !choice && (plan.option === 'suggested' || plan.option === 'matched')) warnings.push('This download looks like an overhaul, but it installs as an ordinary mod: "Install overhauls with Bayle" is off in Settings, or it has no game files to merge.');
+  const notes = (plan.entries ?? []).filter((e) => e.kind === 'native').flatMap((e) => {
+    const how = [
+      ...(e.load_early ? ['starts early'] : []),
+      ...(e.load_before?.length ? [`loads before ${e.load_before.map((d) => d.id).join(', ')}`] : []),
+      ...(e.load_after?.length ? [`loads after ${e.load_after.map((d) => d.id).join(', ')}`] : []),
+    ];
+    return how.length ? [`${baseName(e.path)} ${how.join(' and ')}, as its author says.`] : [];
+  });
   return {
     source,
     detectedAs: overhaul ? 'overhaul' : plan.kind === 'native' ? 'native' : 'package',
@@ -74,6 +83,7 @@ function toPreview(source: string, plan: EnginePlan, overhaulOn: boolean, instal
     // shortcut: the engine reads no version from a download, shown empty until it does.
     items: (plan.contents ?? []).map((c) => ({ path: c.name, what: WHAT[c.group] ?? c.group, include: c.on, size: bytes(c.size) })),
     warnings,
+    ...(notes.length ? { notes } : {}),
   };
 }
 

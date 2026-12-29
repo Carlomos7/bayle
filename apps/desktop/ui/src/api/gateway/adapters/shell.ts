@@ -157,10 +157,14 @@ export function shellApi(gateway: Gateway): Partial<BayleApi> {
     async getProfile(profileId) {
       const p = (await profileList()).find((x) => x.source === profileId);
       if (!p) throw problem('not_found', "That profile isn't there any more.");
-      const [mods, { games }] = await Promise.all([readMods(gateway, profileId), call<S['GamesPage']>(OP.games)]);
+      const [mods, { games }, check] = await Promise.all([
+        readMods(gateway, profileId), call<S['GamesPage']>(OP.games),
+        call<EngineChecked>(OP.check, { mode: 'profile', source: profileId }).catch(() => undefined), // only its warnings are used: no answer, no warning
+      ]);
+      const low = check?.warnings.find((w) => w.code === 'memory_low');
       const enabled = mods.filter((m) => m.enabled).length;
-      // shortcut: the mods page has no merge state, save, online consent or installer footprint; upgrade with engine routes for them.
-      return { id: p.source, gameId: games.find((g) => g.current)?.key ?? '', name: shown(p.name), modCount: mods.length, enabledCount: enabled, merge: 'none', onlineAccepted: false, mods } satisfies Profile;
+      // merge comes from the build (data/hooks.ts useCurrent). shortcut: the mods page has no save, online consent or installer footprint; upgrade with engine routes for them.
+      return { id: p.source, gameId: games.find((g) => g.current)?.key ?? '', name: shown(p.name), modCount: mods.length, enabledCount: enabled, merge: 'none', onlineAccepted: false, mods, ...(low ? { lowMemoryMb: Number(low.detail) } : {}) } satisfies Profile;
     },
 
     async setActiveProfile(_gameId, profileId) {

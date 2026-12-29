@@ -225,16 +225,21 @@ def propose_texts(folder: Path, files: list[str], folders: set[str], game_dir: P
 
 def _nested_dlls(folder: Path, files: list[str], ignored: set[str]) -> list[BasicNative]:
     """The DLLs in a mod's folders. One that another of them names is most likely loaded by it, so it starts switched
-    off; the player has the last word in the form."""
+    off, as does a second copy of the same DLL; never all of them, or the mod would do nothing. The player has the
+    last word in the form."""
     dlls = [f for f in files if f.lower().endswith(".dll") and f.rsplit("/", 1)[-1].lower() not in ignored]
+    first: dict[str, str] = {}  # file name -> the copy nearest the top
+    for f in sorted(dlls, key=lambda f: (f.count("/"), f.lower())):
+        first.setdefault(f.rsplit("/", 1)[-1].lower(), f)
     code = {f: (folder / f).read_bytes().lower() for f in dlls}
 
     def named(f: str) -> bool:
         name = f.rsplit("/", 1)[-1].lower()
         marks = (name.encode("utf-8"), name.encode("utf-16-le"))
-        return any(m in data for other, data in code.items() if other != f for m in marks)
+        return any(m in data for other, data in code.items() if other.rsplit("/", 1)[-1].lower() != name for m in marks)
 
-    return [BasicNative(file=f, load=not named(f)) for f in dlls]
+    on = {f for f in first.values() if not named(f)} or set(first.values())
+    return [BasicNative(file=f, load=f in on) for f in dlls]
 
 
 def propose(folder: Path, version: str | None = None, game: str = "eldenring", game_dir: Path | None = None) -> Basic:
@@ -249,14 +254,21 @@ def propose(folder: Path, version: str | None = None, game: str = "eldenring", g
         key=lambda p: p.name.lower(),
     )
     files = files_of(folder)
-    keep = [] if not dlls else [f for f in files if "/" not in f and Path(f).suffix.lower() in SETTINGS_SUFFIXES]
     regulation = games.BY_KEY[game].regulation.lower() if game in games.BY_KEY else games.REGULATION
     folders = set(gc.mod_folders)
     place, skip = _mirrors(files, folders, package_root(files, folders, regulation))
     texts = propose_texts(folder, files, folders, game_dir)
+    natives = [BasicNative(file=p.name) for p in dlls] or _nested_dlls(folder, files, ignored)
+    beside = {n.file.rpartition("/")[0].lower() for n in natives}
+    keep = [
+        f
+        for f in files
+        if f.rpartition("/")[0].lower() in beside
+        and file_kind(f, folders, regulation, package_root(files, folders, regulation)) == "settings"
+    ]
     return Basic(
         version=version,
-        natives=[BasicNative(file=p.name) for p in dlls] or _nested_dlls(folder, files, ignored),
+        natives=natives,
         keep=keep,
         place=place,
         skip=skip,

@@ -6,7 +6,7 @@
  * `getProfile` belongs to the shell adapter; its `mods` is `readMods(gateway, profileId)` from modsCommon.ts, which also
  * fills the id → index map the writes here use (a miss is read again).
  *
- * Not connected: renaming a mod's display name (the engine renames folders, which this field is not), upgradeMod,
+ * Not connected: upgradeMod,
  * copying a Separate mod to another profile, and running a rebuild tool the player has
  * not allowed yet (no dialog to allow it).
  */
@@ -27,10 +27,19 @@ const OPS = {
   checkTakeover: 'mod_install_check_takeover',
   takeover: 'mod_install_takeover',
   files: 'mods_files',
+  renameStart: 'mods_rename_start',
+  renamePreview: 'mods_rename_preview',
+  rename: 'mods_rename',
+  text: 'mods_text',
+  saveText: 'mods_save_text',
+  settings: 'mods_settings',
+  setSetting: 'mods_set_setting',
 } as const;
 
 type S = components['schemas'];
 
+const TRI = ['default', 'on', 'off'] as const;
+const OPTION_KEYS = { savefile: 'savefile', startOnline: 'start_online', disableArxan: 'disable_arxan', memPatch: 'mem_patch', heapMb: 'mem_patch_heap_size' } as const;
 const INIT_KIND = { none: 0, function: 1, delay: 2 } as const;
 const stem = (p: string) => baseName(p).replace(/\.me3$/i, '');
 const KINDS: Record<string, string> = {
@@ -115,10 +124,16 @@ export function modsApi(gateway: Gateway, pickers: Pickers): Partial<BayleApi> {
     },
 
     async updateMod(profileId, modId, patch) {
-      // shortcut: the engine renames a mod's folder (mods_rename); this field is a display name it has no place for. Upgrade with a display-name store.
-      if (patch.name !== undefined) throw notWired('rename a mod (display name)');
       // staysLast is derived by the engine (mods_fix_order restores it), so it is never sent.
       const row = await rowOf(gateway, profileId, modId);
+      if (patch.name !== undefined) {
+        const ref = { profile: profileId, index: row.index, name: patch.name };
+        const plan = await guarded(profileId, () => call<S['RenamePreview']>(OPS.renamePreview, ref));
+        if (!plan.ok) throw new GatewayError({ code: 'cannot_rename', message: plan.refusals[0] ?? "That name can't be used." });
+        const { entry } = await guarded(profileId, () => runJob(gateway, OPS.rename, { ...ref, expect: row.name }, 'profile'));
+        forget(profileId);
+        return { entry, message: `Renamed ${row.name} to ${patch.name}` };
+      }
       const { enabled } = patch;
       const options = { ...patch };
       delete options.enabled;
@@ -152,6 +167,39 @@ export function modsApi(gateway: Gateway, pickers: Pickers): Partial<BayleApi> {
       return { message: `Saved ${row.name}` };
     },
 
+    async modFolderName(profileId, modId) {
+      const row = await rowOf(gateway, profileId, modId);
+      return (await guarded(profileId, () => call<S['RenameStart']>(OPS.renameStart, { profile: profileId, index: row.index }))).name;
+    },
+
+    getProfileText: (profileId) => call<S['TextView']>(OPS.text, { profile: profileId }),
+
+    async saveProfileText(profileId, text, crlf) {
+      await call(OPS.saveText, { profile: profileId, text, crlf }).catch((e: unknown) => {
+        const why = e instanceof GatewayError && e.code === 'invalid_toml' ? e.details?.why : undefined;
+        throw why ? new GatewayError({ code: 'invalid_toml', message: `This text can't be read as a profile: ${String(why)}` }) : e;
+      });
+      forget(profileId);
+      return { message: `Saved ${baseName(profileId)}` };
+    },
+
+    async getProfileOptions(profileId) {
+      const o = await call<S['Me3SettingsView']>(OPS.settings, { profile: profileId });
+      const tri = (n: number) => TRI[n] ?? 'default';
+      return {
+        savefile: o.savefile, startOnline: tri(o.start_online), disableArxan: tri(o.disable_arxan), memPatch: tri(o.mem_patch),
+        heapMb: o.mem_patch_heap_size, heapApplies: o.heap_applies, heapShown: o.heap_shown,
+      };
+    },
+
+    // The dialog asks before it turns online play on, so that answer goes along.
+    async setProfileOption(profileId, key, value) {
+      const sent = key === 'savefile' || key === 'heapMb' ? value : TRI.indexOf(value as (typeof TRI)[number]);
+      await call(OPS.setSetting, { profile: profileId, key: OPTION_KEYS[key], value: sent, confirmed: true });
+      forget(profileId);
+      return { message: 'Saved the profile settings' };
+    },
+
     async rebuildMerged(profileId) {
       const entry = await rebuild(profileId);
       return { entry, message: 'Rebuilt the merged game data' };
@@ -174,7 +222,7 @@ export function modsApi(gateway: Gateway, pickers: Pickers): Partial<BayleApi> {
         const row = await rowOf(gateway, fromProfileId, id);
         const choices = await call<S['UseChoices']>(OPS.useChoices, { profile: fromProfileId, index: row.index }).catch((e: unknown) => {
           // shortcut: a Separate mod is not copied between profiles, upgrade when the engine can (share it first, then add).
-          if (e instanceof GatewayError && e.code === 'not_shared') throw notWired("add a mod that isn't shared to another profile");
+          if (e instanceof GatewayError && e.code === 'not_shared') throw new GatewayError({ code: 'not_shared', message: `${row.name} belongs to this profile only. Install it in ${stem(targetProfileId)} instead.` });
           throw e;
         });
         const to = choices.profiles.find((p) => p.profile.toLowerCase() === targetProfileId.toLowerCase());

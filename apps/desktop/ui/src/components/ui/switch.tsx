@@ -6,7 +6,7 @@ import { cn } from '@/lib/utils';
 function Switch({ className, size = 'md', ...props }: React.ComponentProps<typeof SwitchPrimitive.Root> & { size?: 'sm' | 'md' }) {
   return (
     <SwitchPrimitive.Root data-slot="switch" data-size={size}
-      className={cn('peer inline-flex shrink-0 items-center rounded-full bg-t1/14 transition-colors outline-hidden focus-visible:shadow-[0_0_0_3px_var(--focus)] disabled:cursor-not-allowed disabled:opacity-40 data-[state=checked]:bg-on',
+      className={cn('peer inline-flex shrink-0 items-center rounded-full bg-t1/14 transition-colors outline-hidden focus-visible:shadow-[0_0_0_3px_var(--focus)] disabled:cursor-not-allowed disabled:opacity-40 data-[state=checked]:bg-on enabled:data-[state=unchecked]:hover:bg-t1/24 enabled:data-[state=checked]:hover:brightness-110',
         size === 'sm' ? 'h-[15px] w-[26px]' : 'h-[18px] w-8', className)}
       {...props}>
       <SwitchPrimitive.Thumb data-slot="switch-thumb"

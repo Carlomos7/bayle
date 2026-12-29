@@ -446,6 +446,19 @@
         "title": "BuildPreview",
         "type": "object"
       },
+      "CacheCleared": {
+        "properties": {
+          "files": {
+            "title": "Files",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "files"
+        ],
+        "title": "CacheCleared",
+        "type": "object"
+      },
       "CancelledEvent": {
         "properties": {
           "data": {
@@ -1865,6 +1878,27 @@
         "title": "FormParams",
         "type": "object"
       },
+      "GameFolder": {
+        "properties": {
+          "folder": {
+            "title": "Folder",
+            "type": "string"
+          },
+          "tools": {
+            "items": {
+              "$ref": "#/components/schemas/GameTool"
+            },
+            "title": "Tools",
+            "type": "array"
+          }
+        },
+        "required": [
+          "folder",
+          "tools"
+        ],
+        "title": "GameFolder",
+        "type": "object"
+      },
       "GameItem": {
         "properties": {
           "current": {
@@ -1989,6 +2023,64 @@
           "data"
         ],
         "title": "GameStateEvent",
+        "type": "object"
+      },
+      "GameTool": {
+        "properties": {
+          "files": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Files",
+            "type": "array"
+          },
+          "key": {
+            "title": "Key",
+            "type": "string"
+          },
+          "last_loaded": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Loaded"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "problems": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Problems",
+            "type": "array"
+          },
+          "version": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Version"
+          }
+        },
+        "required": [
+          "key",
+          "name",
+          "version",
+          "files",
+          "last_loaded",
+          "problems"
+        ],
+        "title": "GameTool",
         "type": "object"
       },
       "GamesPage": {
@@ -3164,6 +3256,48 @@
         "title": "Me3SettingsView",
         "type": "object"
       },
+      "Me3Update": {
+        "properties": {
+          "checked": {
+            "title": "Checked",
+            "type": "boolean"
+          },
+          "latest": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Latest"
+          },
+          "update": {
+            "title": "Update",
+            "type": "boolean"
+          },
+          "version": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Version"
+          }
+        },
+        "required": [
+          "version",
+          "latest",
+          "update",
+          "checked"
+        ],
+        "title": "Me3Update",
+        "type": "object"
+      },
       "Me3Version": {
         "properties": {
           "version": {
@@ -3636,6 +3770,13 @@
           "data"
         ],
         "title": "NavigateEvent",
+        "type": "object"
+      },
+      "NoParams": {
+        "additionalProperties": false,
+        "description": "A route that takes nothing; as a query model it still refuses unknown query parameters.",
+        "properties": {},
+        "title": "NoParams",
         "type": "object"
       },
       "NoticeClosed": {
@@ -8411,6 +8552,33 @@
           }
         ],
         "summary": "Games",
+        "tags": [
+          "games"
+        ]
+      }
+    },
+    "/v1/games/folder": {
+      "get": {
+        "description": "ReShade and the upscalers in the current game's folder; reads only. Errors: no_game, not_installed.",
+        "operationId": "games_folder",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GameFolder"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Games Folder",
         "tags": [
           "games"
         ]
@@ -15062,6 +15230,53 @@
         ]
       }
     },
+    "/v1/settings/clear_boot_cache": {
+      "post": {
+        "description": "me3's boot boost files; it makes them again. Errors: busy, game_running, clear_failed.",
+        "operationId": "settings_clear_boot_cache",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NoParams"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CacheCleared"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Settings Clear Boot Cache",
+        "tags": [
+          "settings"
+        ]
+      }
+    },
     "/v1/settings/clear_leftovers": {
       "post": {
         "operationId": "settings_clear_leftovers",
@@ -15228,6 +15443,32 @@
           }
         ],
         "summary": "Settings Me3",
+        "tags": [
+          "settings"
+        ]
+      }
+    },
+    "/v1/settings/me3_update": {
+      "get": {
+        "operationId": "settings_me3_update",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Me3Update"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Settings Me3 Update",
         "tags": [
           "settings"
         ]
@@ -15412,6 +15653,53 @@
           }
         ],
         "summary": "Settings Set",
+        "tags": [
+          "settings"
+        ]
+      }
+    },
+    "/v1/settings/update_me3": {
+      "post": {
+        "description": "me3's own updater as a job: it downloads and opens me3's installer. Errors: me3_missing, busy.",
+        "operationId": "settings_update_me3",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NoParams"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/JobStarted"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Settings Update Me3",
         "tags": [
           "settings"
         ]

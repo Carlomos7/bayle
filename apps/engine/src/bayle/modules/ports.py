@@ -128,6 +128,10 @@ class Me3Info(Protocol):
 
     def update_available(self, installed: str | None, latest: str | None) -> bool: ...
 
+    def start_update(self, me3: Path | str) -> bool: ...
+
+    def boot_cache(self) -> list[Path]: ...
+
 
 class Me3Paths(Protocol):
     def profile_games(self, profile: Path) -> tuple[str, ...]: ...
@@ -188,6 +192,14 @@ def latest_release() -> dict | None:
 
 def update_available(installed: str | None, latest: str | None) -> bool:
     return _bound(_ME3_INFO).update_available(installed, latest)
+
+
+def start_update(me3: Path | str) -> bool:
+    return _bound(_ME3_INFO).start_update(me3)
+
+
+def boot_cache() -> list[Path]:
+    return _bound(_ME3_INFO).boot_cache()
 
 
 def profile_games(profile: Path) -> tuple[str, ...]:

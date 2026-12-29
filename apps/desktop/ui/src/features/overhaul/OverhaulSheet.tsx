@@ -72,13 +72,13 @@ export function OverhaulSheet({ setupId, profileId, mode, open, onOpenChange }: 
   };
 
   const primary = mode === 'install' ? 'Install' : liveUsers.length ? `Save to ${plural(liveUsers.length, 'profile')}` : 'Save setup';
-  const title = draft ? `${mode === 'install' ? 'Install' : 'Set up'} ${draft.name}` : 'Overhaul setup';
-  const subtitle = draft ? `${draft.version}${draft.savedOn ? ` · saved ${draft.savedOn}` : ' · not saved yet'}${mode === 'install' ? ` · into ${profile?.name ?? 'this profile'}` : ''}` : 'Loading…';
+  const title = draft ? (draft.readOnly ? draft.name : `${mode === 'install' ? 'Install' : 'Set up'} ${draft.name}`) : 'Overhaul setup';
+  const subtitle = draft?.readOnly ? 'Overhaul recipe' : draft ? `${draft.version}${draft.savedOn ? ` · saved ${draft.savedOn}` : ' · not saved yet'}${mode === 'install' ? ` · into ${profile?.name ?? 'this profile'}` : ''}` : setup.isError ? '' : 'Loading…';
 
   return (
     <>
       <Sheet open={open} onOpenChange={requestClose} width={780} title={title} subtitle={subtitle} headerExtra={draft && hasForm(draft) && <Steps step={step} onStep={setStep} />}
-        footer={draft && (
+        footer={draft?.readOnly ? <><span className="flex-1" /><Button variant="primary" onClick={() => onOpenChange(false)}>Close</Button></> : draft && (
           <>
             {dirty && mode === 'edit' && <Tag tone="accent" className="mr-1">Changed</Tag>}
             {neededOut > 0 && <span className="text-xs text-warn">{plural(neededOut, 'needed file')} left out</span>}
@@ -89,7 +89,7 @@ export function OverhaulSheet({ setupId, profileId, mode, open, onOpenChange }: 
           </>
         )}>
         {setup.isError && <p className="text-bad">{(setup.error as Error).message}</p>}
-        {!draft ? <p className="text-t3">Loading the setup…</p>
+        {!draft ? !setup.isError && <p className="text-t3">Loading the setup…</p>
           : step === 0 ? <ReviewStep draft={draft} mode={mode} profileName={profile?.name} users={users.data ?? []} />
           : step === 1 ? <DllStep draft={draft} onChange={setDraft} />
           : <FilesStep draft={draft} onChange={setDraft} />}

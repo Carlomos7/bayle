@@ -1,12 +1,11 @@
 import { useState } from 'react';
-import { Archive, Eye, FolderOpen, MoreHorizontal, Play, TriangleAlert, Wrench } from 'lucide-react';
+import { Archive, Eye, FolderOpen, MoreHorizontal, Play, TriangleAlert } from 'lucide-react';
 import type { SaveFile } from '@/api';
 import { useAction, useCall } from '@/data/hooks';
 import { Button } from '@/components/ui/button';
 import { Tag } from '@/components/bayle/badge';
 import { NameDialog } from '@/components/bayle/name-dialog';
 import { DropdownMenu, item, sep } from '@/components/bayle/menu';
-import { cn } from '@/lib/utils';
 import { toast } from '@/state/toasts';
 import { SlotRow } from './SlotRow';
 import { copyHereMenu, copyToMenu } from './menus';
@@ -49,14 +48,12 @@ export function LiveSaveCard({ save, launchUses, saves, sources, onPlan, onOpenC
           </div>
         </div>
         <div className="flex items-center gap-1.5">
-          <Button size="sm" variant={needsRepair ? 'danger' : 'ghost'} disabled={pending}
-            className={cn(needsRepair && 'border-warn/50 text-warn hover:bg-warn-bg')}
-            icon={needsRepair ? <TriangleAlert /> : <Wrench />} title={needsRepair ? 'A character is out of step. Repair re-signs the save; a backup is kept first.' : 'Re-sign the save. A backup is kept first.'}
-            onClick={() => void run((a) => a.repairSave(save.id))}>Repair</Button>
+          {needsRepair && <Button size="sm" variant="danger" disabled={pending} className="border-warn/50 text-warn hover:bg-warn-bg"
+            icon={<TriangleAlert />} title="Bayle found a problem it can fix in this save. A backup is kept first."
+            onClick={() => void run((a) => a.repairSave(save.id))}>Repair</Button>}
           <Button size="sm" icon={<Archive />} onClick={openKeep}>Keep a copy</Button>
           <DropdownMenu align="end" items={[
             item('Keep a copy…', openKeep, { icon: <Archive /> }),
-            item('Repair', () => void run((a) => a.repairSave(save.id)), { icon: <Wrench /> }),
             sep,
             item('Show in folder', () => void call(async (a) => { const s = await a.getSettings(); await a.openPath(s.paths.backups); }), { icon: <FolderOpen /> }),
             item('Where it comes from', () => toast({ kind: 'info', title: `Made by ${save.source}`, detail: save.sourceDetail }), { icon: <Eye /> }),

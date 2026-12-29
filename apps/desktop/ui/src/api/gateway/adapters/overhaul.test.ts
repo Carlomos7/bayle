@@ -89,7 +89,7 @@ describe('overhaul adapter: the profile\'s own setup', () => {
     expect(await api.setupUsers('never')).toEqual([]);
   });
 
-  it('passes the engine\'s stale refusal on, and refuses a setup written by hand or never opened', async () => {
+  it('passes the engine\'s stale refusal on, shows a recipe without a form read-only, and refuses one never opened', async () => {
     const { api, asked } = await engine({
       mod_configs_overhaul_form: (p) => form(p?.profile === 'hand' ? { level: 'advanced' } : {}),
       mod_configs_save_setup: () => { throw new GatewayError({ code: 'stale', message: 'The setup changed on disk since it was read.' }); },
@@ -97,7 +97,9 @@ describe('overhaul adapter: the profile\'s own setup', () => {
     const s = await api.getSetup('conv', PROFILE);
     await expect(api.saveSetup(s)).rejects.toMatchObject({ code: 'stale', message: 'The setup changed on disk since it was read.' });
     expect(asked().filter((c) => c[0] === 'mod_configs_apply_setup')).toEqual([]);
-    await expect(api.getSetup('conv', 'hand')).rejects.toMatchObject({ code: 'advanced_setup' });
+    const hand = await api.getSetup('hand', 'hand');
+    expect(hand).toMatchObject({ readOnly: true, dlls: [], files: [] });
+    await expect(api.saveSetup(hand)).rejects.toMatchObject({ code: 'stale' });
     await expect(api.saveSetup({ ...s, id: 'never' })).rejects.toMatchObject({ code: 'stale' });
   });
 });

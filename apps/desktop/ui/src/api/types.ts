@@ -394,6 +394,8 @@ export interface OverhaulSetup {
   languages: number;
   /** What installing does, in the engine's words. A recipe that ships with Bayle has only this: no form to change. */
   plan?: string[];
+  /** A recipe with no form (it ships with Bayle, or was written by hand): shown, never saved from the sheet. */
+  readOnly?: boolean;
 }
 
 /* ------------------------------------------------------------------ builds (merged game data) */

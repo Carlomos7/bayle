@@ -175,3 +175,16 @@ mods_text
 mods_save_text
 mods_settings
 mods_set_setting
+
+# the Game folder page: switching, copying, restoring and adding a tool
+games_tool_switch
+games_tool_copy
+games_tool_restore
+games_tool_install
+
+# the player's own me3 setup, and what is kept with a profile (notes, settings windows, me3 launch options)
+settings_me3_setup
+mods_extras
+mods_set_extra
+mods_open_settings
+mods_set_me3_args

@@ -1,10 +1,41 @@
 import { useWatch, type UseFormReturn } from 'react-hook-form';
 import type { Mod, NativeOptions } from '@/api';
 import { Checkbox, Input, Select, Switch } from '@/components/bayle/controls';
+import { Button } from '@/components/ui/button';
+import { Textarea } from '@/components/ui/textarea';
+import { useAction, useProfileExtras } from '@/data/hooks';
 import { useMods } from '../controller';
 import { NO_NATIVE, type ModOptions } from '../modOptions';
 import { Group, Row, FieldError } from './parts';
 import { Identity } from './Identity';
+
+/** The player's note on a mod, and the mod's own settings window. Saved as they change, unlike the options below. */
+function Kept({ mod: m }: { mod: Mod }) {
+  const c = useMods();
+  const extras = useProfileExtras(c.profile.id);
+  const { run, pending } = useAction();
+  if (!extras.data) return null;
+  const mine = extras.data.mods[m.id];
+  const note = mine?.note ?? '';
+  return (
+    <>
+      <Group title="Your note">
+        <Textarea key={note} aria-label={`Note about ${m.name}`} rows={2} maxLength={2000} defaultValue={note} placeholder="Anything to remember about this mod"
+          onBlur={(e) => { const text = e.target.value.trim(); if (text !== note) void run((a) => a.setModExtra(c.profile.id, m.id, { note: text })); }} />
+      </Group>
+      {mine?.program && (
+        <Group title="Its own settings window">
+          <Row label={mine.program} help="A program that came with this mod, not made by Bayle.">
+            <Button size="sm" disabled={pending} onClick={() => void run((a) => a.openModSettings(c.profile.id, m.id))}>Open</Button>
+          </Row>
+          <Row label="Open it before every Play" help="For mods that need it running before the game starts.">
+            <Switch checked={mine.beforePlay} disabled={pending} onCheckedChange={(beforePlay) => void run((a) => a.setModExtra(c.profile.id, m.id, { beforePlay }))} aria-label="Open its settings before every Play" />
+          </Row>
+        </Group>
+      )}
+    </>
+  );
+}
 
 /* ------------------------------------------------------------------ Options tab (id 'loading', kept for links) */
 
@@ -23,6 +54,7 @@ export function LoadingTab({ mod: m, form }: { mod: Mod; form: UseFormReturn<Mod
   return (
     <div className="flex flex-col gap-3">
       <Identity mod={m} />
+      <Kept mod={m} />
       <Group title="In this profile">
         <Row label="Active" help="Off keeps it in the profile, and me3 skips it at launch.">
           <Switch checked={draft.enabled} disabled={!!m.missing} onCheckedChange={(enabled) => set({ ...draft, enabled })} aria-label="Active" />

@@ -2,10 +2,11 @@ import { useState, type ReactNode } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import type { Profile, Tri } from '@/api';
 import { ConfirmDialog, Dialog } from '@/components/bayle/overlay';
+import { Advanced } from '@/components/bayle/advanced';
 import { Input, Select } from '@/components/bayle/controls';
 import { Button } from '@/components/ui/button';
 import { useApi } from '@/data/ApiProvider';
-import { useAction, useProfileOptions } from '@/data/hooks';
+import { useAction, useProfileExtras, useProfileOptions } from '@/data/hooks';
 import { TextEditor } from '@/features/configs/TextEditor';
 
 /* ------------------------------------------------------------------ edit as text */
@@ -61,6 +62,7 @@ const SIZES = [12288, 16384, 24576];
 /** me3's own options for this profile. Each change is saved as it is made. */
 export function ProfileOptionsDialog({ profile, onClose }: { profile: Profile; onClose: () => void }) {
   const options = useProfileOptions(profile.id);
+  const extras = useProfileExtras(profile.id).data;
   const { run, pending } = useAction();
   const [askOnline, setAskOnline] = useState(false);
   const o = options.data;
@@ -92,6 +94,15 @@ export function ProfileOptionsDialog({ profile, onClose }: { profile: Profile; o
             <Row label="Save file name" help="Empty: the game's usual save. A new name starts with an empty save.">
               <Input key={o.savefile} aria-label="Save file name" defaultValue={o.savefile} disabled={pending} placeholder="ER0000.sl2" onBlur={(e) => saveName(e.target.value)} onKeyDown={(e) => { if (e.key === 'Enter') e.currentTarget.blur(); }} />
             </Row>
+            {extras && (
+              <Advanced label="extra me3 launch options" className="mt-3">
+                <div>
+                  <Input key={extras.me3Args} aria-label="Extra me3 launch options" className="font-mono" defaultValue={extras.me3Args} disabled={pending} placeholder="--diagnostics"
+                    onBlur={(e) => { const text = e.target.value.trim(); if (text !== extras.me3Args) void run((a) => a.setMe3Args(profile.id, text)); }} onKeyDown={(e) => { if (e.key === 'Enter') e.currentTarget.blur(); }} />
+                  <p className="mt-1.5 mb-0 text-xs text-t3">Added to every launch of this profile, and wins over the same option in Settings. A wrong one can stop the game from starting; clear this box to go back.</p>
+                </div>
+              </Advanced>
+            )}
           </div>
         )}
       </Dialog>

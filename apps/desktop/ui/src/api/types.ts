@@ -194,6 +194,16 @@ export interface InstallSource {
 /** Files dragged over the window (over, with their paths), dropped on it, or taken away again. */
 export interface FileDrop { type: 'over' | 'drop' | 'leave'; paths: string[] }
 
+export interface InstallDll {
+  path: string;
+  load: boolean;
+  early: boolean;
+  /** Why Bayle chose so, in a few words. */
+  why?: string;
+  /** Loading it goes against the author or is likely wrong. */
+  risky?: boolean;
+}
+
 export interface InstallPreview {
   source: string;
   detectedAs: 'package' | 'native' | 'overhaul';
@@ -202,8 +212,16 @@ export interface InstallPreview {
   items: { path: string; what: string; include: boolean; size: string }[];
   /** The setup to install it as an overhaul with. On a 'package' the player may choose it. */
   setupId?: SetupId;
-  /** A package that looks like an overhaul, so merging it is the suggested choice. */
-  likelyOverhaul?: boolean;
+  /** Why it may be an overhaul: a note for the player, never a decision. */
+  overhaulHint?: string;
+  /** Bayle knows this overhaul but can't set this version up; why. */
+  overhaulRefused?: string;
+  /** Its DLLs, and which of them me3 will load. Paths are inside the mod. */
+  dlls?: InstallDll[];
+  /** Profile settings the author's example sets differently from this profile. None is used unless ticked. */
+  authorSettings?: { key: string; label: string; value: string; now: string; use: boolean }[];
+  /** Lines of the author's readme that warn about something. */
+  authorSays?: string[];
   /** What Bayle sets up for it by itself, in sentences (load order). */
   notes?: string[];
   warnings: string[];
@@ -686,7 +704,8 @@ export interface Settings {
   };
   launch: {
     autoRebuild: boolean;
-    installOverhauls: boolean;
+    /** Leave boot boost and the logos to me3.toml. */
+    useMe3File: boolean;
     bootBoost: boolean;
     showLogos: boolean;
     diagnostics: boolean;
@@ -744,8 +763,32 @@ export interface GameTool {
   lastLoaded?: Date;
   /** Sentences. */
   problems: string[];
+  on: boolean;
+  /** Bayle can turn it on and off. */
+  canSwitch: boolean;
+  /** What it does, and the keys for it ("ctrl+home"). */
+  binds: { name: string; keys: string }[];
 }
-export interface GameFolder { folder: string; tools: GameTool[] }
+/** A copy of a tool's files, kept by Bayle. */
+export interface ToolCopy { id: string; name: string; made: Date; why: string; files: number }
+export interface GameFolder { folder: string; tools: GameTool[]; copies: ToolCopy[] }
+
+/** What me3.toml sets for one game. */
+export interface Me3FileGame { boot_boost?: boolean; skip_logos?: boolean; skip_steam_init?: boolean; exe?: string }
+/** The me3 already on this PC, and what is set up in it. */
+export interface Me3Setup {
+  /** null: me3 is not installed. */
+  exe: string | null;
+  version: string | null;
+  file: { path: string | null; problem: string; games: Record<string, Me3FileGame> };
+  profiles: { path: ProfileId; name: string; gameId: GameId; mods: number; problem: string }[];
+}
+
+/** What the player keeps with a profile that me3 has no place for. */
+export interface ProfileExtras {
+  mods: Record<ModId, { note: string; program: string; beforePlay: boolean }>;
+  me3Args: string;
+}
 
 /** On, off, or left to me3. */
 export type Tri = 'default' | 'on' | 'off';

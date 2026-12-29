@@ -1,6 +1,6 @@
 import type {
   ActionResult, ActivityEntry, ActivityId, AppInfo, AppStatus, BackendEvent, BuildPlan, BuildReport, ClashResolution, ConfigFile, ConfigPaste, FileFamily, ManifestDifference, OrderSuggestion, PieceHit, SetupManifest, ConfigFileId, ConfigFileRef,
-  ConfigValue, CopyId, FileDrop, Game, GameId, InstallPreview, InstallSource, LaunchMode, Mod, ModFile, ModId, ModKind,
+  ConfigValue, CopyId, FileDrop, Game, GameId, InstallPreview, InstallSource, LaunchMode, Me3Setup, ProfileExtras, Mod, ModFile, ModId, ModKind,
   GameFolder, Leftover, Me3Update, OverhaulSetup, ProfileOptions, Profile, ProfileId, ProfileSummary, SaveCopy, SaveFile, SaveId, SetupId, Settings, SettingsPatch, SlotRef,
 } from './types';
 
@@ -46,6 +46,13 @@ export interface BayleApi {
   getProfileOptions(profileId: ProfileId): Promise<ProfileOptions>;
   /** Turning startOnline on is a ban risk: ask the player first. */
   setProfileOption<K extends 'savefile' | 'startOnline' | 'disableArxan' | 'memPatch' | 'heapMb'>(profileId: ProfileId, key: K, value: ProfileOptions[K]): Promise<ActionResult>;
+
+  /** Notes, mods with a settings window of their own, and extra me3 launch options. */
+  getProfileExtras(profileId: ProfileId): Promise<ProfileExtras>;
+  setModExtra(profileId: ProfileId, modId: ModId, change: { note?: string; beforePlay?: boolean }): Promise<ActionResult>;
+  /** Runs the mod's own settings program: only on the player's click. */
+  openModSettings(profileId: ProfileId, modId: ModId): Promise<ActionResult>;
+  setMe3Args(profileId: ProfileId, text: string): Promise<ActionResult>;
 
   /* mods in a profile */
   /** The folder a rename starts from (a DLL's is the folder it sits in). */
@@ -160,6 +167,13 @@ export interface BayleApi {
   updateMe3(): Promise<ActionResult>;
   /** ReShade and the upscalers in the current game's folder. Reads only. */
   getGameFolder(): Promise<GameFolder>;
+  switchTool(key: string, on: boolean): Promise<ActionResult>;
+  copyTool(key: string): Promise<ActionResult>;
+  restoreTool(copyId: string): Promise<ActionResult>;
+  /** From a .zip, or a tool's own installer (.exe), which is opened after a copy is kept. */
+  installTool(path: string): Promise<ActionResult>;
+  /** The player's own me3: reads only. */
+  getMe3Setup(): Promise<Me3Setup>;
 
   /* desktop */
   pickFile(opts: { title: string; filters?: { name: string; extensions: string[] }[] }): Promise<string | null>;

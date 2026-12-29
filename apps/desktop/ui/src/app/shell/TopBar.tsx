@@ -15,31 +15,32 @@ import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 import { resolveTheme } from '../theme';
 
-const MODES: { mode: LaunchMode; hint: string }[] = [
-  { mode: 'Profile', hint: 'The profile as it is: packages, natives, co-op' },
-  { mode: 'Offline', hint: 'Co-op mods off, online play off, the standard save' },
-  { mode: 'Vanilla', hint: 'No mods at all. The profile is untouched.' },
+const MODES: { mode: LaunchMode; name: string; hint: string }[] = [
+  { mode: 'Profile', name: 'With mods', hint: 'Anti-cheat off. Your mods and Seamless Co-op.' },
+  { mode: 'Offline', name: 'With mods, offline', hint: 'Anti-cheat off. No co-op or online play, standard save.' },
+  { mode: 'Vanilla', name: 'Without mods', hint: 'Anti-cheat on. The normal game, safe for the official servers.' },
 ];
 
 function LaunchButton() {
   const { launch, disabled, mode } = useLaunch();
   const setMode = useUi((s) => s.setLaunchMode);
   const status = useStatus();
+  const name = MODES.find((m) => m.mode === mode)!.name;
   const dim = disabled;
   return (
     <div className={cn('inline-flex h-8 shrink-0 overflow-hidden rounded-sm border',
       dim ? 'border-line2 bg-raise text-t3' : 'border-accent/55 bg-[color-mix(in_srgb,var(--accent)_9%,var(--bg))] text-accent shadow-[0_0_14px_-6px_color-mix(in_srgb,var(--accent)_60%,transparent)]')}>
-      <button type="button" onClick={() => void launch()} disabled={disabled} title={status.state === 'running' ? status.text : `Launch ${mode} (Ctrl+L)`}
+      <button type="button" onClick={() => void launch()} disabled={disabled} title={status.state === 'running' ? status.text : `Launch ${name.toLowerCase()}, anti-cheat ${mode === 'Vanilla' ? 'on' : 'off'} (Ctrl+L)`}
         className="flex items-center gap-2 px-3 text-ui font-semibold enabled:hover:bg-accent/14 disabled:cursor-not-allowed">
         <Play className="size-4" />Launch
       </button>
       <DropdownMenu
-        items={[header('How to launch'), ...MODES.map((m): MenuEntry => item(m.mode, () => setMode(m.mode), { checked: m.mode === mode, hint: m.hint })), sep,
+        items={[header('How to launch'), ...MODES.map((m): MenuEntry => item(m.name, () => setMode(m.mode), { checked: m.mode === mode, hint: m.hint })), sep,
           { type: 'header', label: <span className="block max-w-[280px] text-caption leading-snug font-normal tracking-normal normal-case text-t3">Natives and changed game data can be flagged by the game's online checks. Seamless Co-op uses its own servers.</span> }]}
         trigger={
           <button type="button" aria-label="Launch mode" disabled={disabled}
             className="flex items-center gap-1.5 border-l border-accent/35 px-2.5 text-ui font-medium text-[color-mix(in_srgb,var(--accent)_78%,var(--t2))] enabled:hover:bg-accent/14 disabled:border-line2 disabled:text-t3">
-            <span className="max-[560px]:hidden">{mode}</span><ChevronDown className="size-3" />
+            <span className="max-[560px]:hidden">{name}</span><ChevronDown className="size-3" />
           </button>
         }
       />

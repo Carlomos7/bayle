@@ -17,7 +17,7 @@ import type { Gateway } from '../hub';
 import { GatewayError } from '../transport';
 import { installApi, type Held } from './modInstall';
 import { overhaulApi } from './overhaul';
-import { baseName, forget, guarded, notWired, OP, readFacts, rowOf, runJob, said, type EngineOptions } from './modsCommon';
+import { baseName, forget, guarded, modIdOf, notWired, OP, readFacts, rowOf, runJob, said, type EngineOptions } from './modsCommon';
 import { shareSetupApi, type Pickers } from './shareSetup';
 
 const OPS = {
@@ -34,6 +34,10 @@ const OPS = {
   saveText: 'mods_save_text',
   settings: 'mods_settings',
   setSetting: 'mods_set_setting',
+  extras: 'mods_extras',
+  setExtra: 'mods_set_extra',
+  openSettings: 'mods_open_settings',
+  me3Args: 'mods_set_me3_args',
 } as const;
 
 type S = components['schemas'];
@@ -181,6 +185,35 @@ export function modsApi(gateway: Gateway, pickers: Pickers): Partial<BayleApi> {
       });
       forget(profileId);
       return { message: `Saved ${baseName(profileId)}` };
+    },
+
+    async getProfileExtras(profileId) {
+      const [x, facts] = await Promise.all([call<S['Extras']>(OPS.extras, { profile: profileId }), readFacts(gateway, profileId)]);
+      const idOf = new Map(facts.entries.map((e) => [e.index, modIdOf(profileId, e)]));
+      return {
+        me3Args: x.me3_args,
+        mods: Object.fromEntries(x.mods.flatMap((m) => {
+          const id = idOf.get(m.index);
+          return id ? [[id, { note: m.note, program: m.program, beforePlay: m.before_play }] as const] : [];
+        })),
+      };
+    },
+
+    async setModExtra(profileId, modId, change) {
+      const row = await rowOf(gateway, profileId, modId);
+      await call(OPS.setExtra, { profile: profileId, index: row.index, expect: row.name, note: change.note ?? null, before_play: change.beforePlay ?? null });
+      return { message: change.note !== undefined ? 'Saved the note' : change.beforePlay ? 'Its settings open before every Play' : 'Its settings no longer open before Play' };
+    },
+
+    async openModSettings(profileId, modId) {
+      const row = await rowOf(gateway, profileId, modId);
+      await call(OPS.openSettings, { profile: profileId, index: row.index, expect: row.name });
+      return { message: `Opened the settings of ${row.name}` };
+    },
+
+    async setMe3Args(profileId, text) {
+      await call(OPS.me3Args, { profile: profileId, text });
+      return { message: 'Saved the launch options' };
     },
 
     async getProfileOptions(profileId) {

@@ -638,6 +638,34 @@
             "title": "After Last",
             "type": "boolean"
           },
+          "dlls": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Dlls"
+          },
+          "early": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Early"
+          },
           "exclude": {
             "default": [],
             "items": {
@@ -674,6 +702,14 @@
             "default": true,
             "title": "Rebuild",
             "type": "boolean"
+          },
+          "settings": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "title": "Settings",
+            "type": "array"
           },
           "setup": {
             "anyOf": [
@@ -1101,25 +1137,6 @@
           "changed_outside"
         ],
         "title": "CopyEntry",
-        "type": "object"
-      },
-      "CopyRef": {
-        "additionalProperties": false,
-        "properties": {
-          "entry_id": {
-            "title": "Entry Id",
-            "type": "string"
-          },
-          "folder": {
-            "title": "Folder",
-            "type": "string"
-          }
-        },
-        "required": [
-          "folder",
-          "entry_id"
-        ],
-        "title": "CopyRef",
         "type": "object"
       },
       "CreateProfileParams": {
@@ -1570,6 +1587,97 @@
         "title": "ExportShareParams",
         "type": "object"
       },
+      "ExtraParams": {
+        "additionalProperties": false,
+        "properties": {
+          "before_play": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Before Play"
+          },
+          "expect": {
+            "title": "Expect",
+            "type": "string"
+          },
+          "index": {
+            "title": "Index",
+            "type": "integer"
+          },
+          "note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Note"
+          },
+          "profile": {
+            "title": "Profile",
+            "type": "string"
+          }
+        },
+        "required": [
+          "profile",
+          "index",
+          "expect"
+        ],
+        "title": "ExtraParams",
+        "type": "object"
+      },
+      "ExtraRef": {
+        "additionalProperties": false,
+        "properties": {
+          "expect": {
+            "title": "Expect",
+            "type": "string"
+          },
+          "index": {
+            "title": "Index",
+            "type": "integer"
+          },
+          "profile": {
+            "title": "Profile",
+            "type": "string"
+          }
+        },
+        "required": [
+          "profile",
+          "index",
+          "expect"
+        ],
+        "title": "ExtraRef",
+        "type": "object"
+      },
+      "Extras": {
+        "properties": {
+          "me3_args": {
+            "title": "Me3 Args",
+            "type": "string"
+          },
+          "mods": {
+            "items": {
+              "$ref": "#/components/schemas/ModExtra"
+            },
+            "title": "Mods",
+            "type": "array"
+          }
+        },
+        "required": [
+          "mods",
+          "me3_args"
+        ],
+        "title": "Extras",
+        "type": "object"
+      },
       "FailedData": {
         "properties": {
           "error": {
@@ -1907,6 +2015,13 @@
       },
       "GameFolder": {
         "properties": {
+          "copies": {
+            "items": {
+              "$ref": "#/components/schemas/ToolCopy"
+            },
+            "title": "Copies",
+            "type": "array"
+          },
           "folder": {
             "title": "Folder",
             "type": "string"
@@ -1921,7 +2036,8 @@
         },
         "required": [
           "folder",
-          "tools"
+          "tools",
+          "copies"
         ],
         "title": "GameFolder",
         "type": "object"
@@ -2054,6 +2170,23 @@
       },
       "GameTool": {
         "properties": {
+          "binds": {
+            "items": {
+              "maxItems": 2,
+              "minItems": 2,
+              "prefixItems": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "string"
+                }
+              ],
+              "type": "array"
+            },
+            "title": "Binds",
+            "type": "array"
+          },
           "files": {
             "items": {
               "type": "string"
@@ -2080,12 +2213,20 @@
             "title": "Name",
             "type": "string"
           },
+          "on": {
+            "title": "On",
+            "type": "boolean"
+          },
           "problems": {
             "items": {
               "type": "string"
             },
             "title": "Problems",
             "type": "array"
+          },
+          "switch": {
+            "title": "Switch",
+            "type": "string"
           },
           "version": {
             "anyOf": [
@@ -2105,7 +2246,10 @@
           "version",
           "files",
           "last_loaded",
-          "problems"
+          "problems",
+          "on",
+          "switch",
+          "binds"
         ],
         "title": "GameTool",
         "type": "object"
@@ -3240,6 +3384,92 @@
         "title": "LogView",
         "type": "object"
       },
+      "Me3ArgsParams": {
+        "additionalProperties": false,
+        "properties": {
+          "profile": {
+            "title": "Profile",
+            "type": "string"
+          },
+          "text": {
+            "title": "Text",
+            "type": "string"
+          }
+        },
+        "required": [
+          "profile",
+          "text"
+        ],
+        "title": "Me3ArgsParams",
+        "type": "object"
+      },
+      "Me3FileView": {
+        "properties": {
+          "games": {
+            "additionalProperties": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "title": "Games",
+            "type": "object"
+          },
+          "path": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Path"
+          },
+          "problem": {
+            "title": "Problem",
+            "type": "string"
+          }
+        },
+        "required": [
+          "path",
+          "games",
+          "problem"
+        ],
+        "title": "Me3FileView",
+        "type": "object"
+      },
+      "Me3Profile": {
+        "properties": {
+          "game": {
+            "title": "Game",
+            "type": "string"
+          },
+          "mods": {
+            "title": "Mods",
+            "type": "integer"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "path": {
+            "title": "Path",
+            "type": "string"
+          },
+          "problem": {
+            "title": "Problem",
+            "type": "string"
+          }
+        },
+        "required": [
+          "path",
+          "name",
+          "game",
+          "mods",
+          "problem"
+        ],
+        "title": "Me3Profile",
+        "type": "object"
+      },
       "Me3SettingsView": {
         "properties": {
           "disable_arxan": {
@@ -3281,6 +3511,50 @@
           "heap_shown"
         ],
         "title": "Me3SettingsView",
+        "type": "object"
+      },
+      "Me3SetupView": {
+        "properties": {
+          "exe": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Exe"
+          },
+          "file": {
+            "$ref": "#/components/schemas/Me3FileView"
+          },
+          "profiles": {
+            "items": {
+              "$ref": "#/components/schemas/Me3Profile"
+            },
+            "title": "Profiles",
+            "type": "array"
+          },
+          "version": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Version"
+          }
+        },
+        "required": [
+          "exe",
+          "version",
+          "file",
+          "profiles"
+        ],
+        "title": "Me3SetupView",
         "type": "object"
       },
       "Me3Update": {
@@ -3365,6 +3639,39 @@
           "nodes"
         ],
         "title": "ModConfigsState",
+        "type": "object"
+      },
+      "ModExtra": {
+        "properties": {
+          "before_play": {
+            "title": "Before Play",
+            "type": "boolean"
+          },
+          "index": {
+            "title": "Index",
+            "type": "integer"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "note": {
+            "title": "Note",
+            "type": "string"
+          },
+          "program": {
+            "title": "Program",
+            "type": "string"
+          }
+        },
+        "required": [
+          "index",
+          "name",
+          "note",
+          "program",
+          "before_play"
+        ],
+        "title": "ModExtra",
         "type": "object"
       },
       "ModFiles": {
@@ -7555,6 +7862,25 @@
         "title": "StrandedParams",
         "type": "object"
       },
+      "SwitchTool": {
+        "additionalProperties": false,
+        "properties": {
+          "key": {
+            "title": "Key",
+            "type": "string"
+          },
+          "on": {
+            "title": "On",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "key",
+          "on"
+        ],
+        "title": "SwitchTool",
+        "type": "object"
+      },
       "TakeBack": {
         "additionalProperties": false,
         "properties": {
@@ -7628,6 +7954,98 @@
           "file"
         ],
         "title": "TieParams",
+        "type": "object"
+      },
+      "ToolCopy": {
+        "properties": {
+          "files": {
+            "title": "Files",
+            "type": "integer"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "key": {
+            "title": "Key",
+            "type": "string"
+          },
+          "made": {
+            "title": "Made",
+            "type": "number"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "why": {
+            "title": "Why",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "key",
+          "name",
+          "made",
+          "why",
+          "files"
+        ],
+        "title": "ToolCopy",
+        "type": "object"
+      },
+      "ToolInstalled": {
+        "properties": {
+          "kept": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Kept",
+            "type": "array"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "setup": {
+            "title": "Setup",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "name",
+          "kept",
+          "setup"
+        ],
+        "title": "ToolInstalled",
+        "type": "object"
+      },
+      "ToolRef": {
+        "additionalProperties": false,
+        "properties": {
+          "key": {
+            "title": "Key",
+            "type": "string"
+          }
+        },
+        "required": [
+          "key"
+        ],
+        "title": "ToolRef",
+        "type": "object"
+      },
+      "ToolSource": {
+        "additionalProperties": false,
+        "properties": {
+          "source": {
+            "title": "Source",
+            "type": "string"
+          }
+        },
+        "required": [
+          "source"
+        ],
+        "title": "ToolSource",
         "type": "object"
       },
       "TrimParams": {
@@ -7993,6 +8411,20 @@
         "title": "VersionRow",
         "type": "object"
       },
+      "bayle__api__routers__games__CopyRef": {
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "title": "Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id"
+        ],
+        "title": "CopyRef",
+        "type": "object"
+      },
       "bayle__api__routers__mods__ToolInfo": {
         "properties": {
           "key": {
@@ -8019,6 +8451,25 @@
           "key"
         ],
         "title": "ToolInfo",
+        "type": "object"
+      },
+      "bayle__api__routers__saves__CopyRef": {
+        "additionalProperties": false,
+        "properties": {
+          "entry_id": {
+            "title": "Entry Id",
+            "type": "string"
+          },
+          "folder": {
+            "title": "Folder",
+            "type": "string"
+          }
+        },
+        "required": [
+          "folder",
+          "entry_id"
+        ],
+        "title": "CopyRef",
         "type": "object"
       },
       "bayle__modules__mods__mods_page__ToolInfo": {
@@ -8658,6 +9109,194 @@
           }
         ],
         "summary": "Games Select",
+        "tags": [
+          "games"
+        ]
+      }
+    },
+    "/v1/games/tool_copy": {
+      "post": {
+        "description": "Keep a copy of the tool's files in Bayle's data folder.",
+        "operationId": "games_tool_copy",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ToolRef"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GameFolder"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Games Tool Copy",
+        "tags": [
+          "games"
+        ]
+      }
+    },
+    "/v1/games/tool_install": {
+      "post": {
+        "description": "Errors: not_found, not_a_tool, touches_game, name_taken, install_failed, write_failed, busy.",
+        "operationId": "games_tool_install",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ToolSource"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ToolInstalled"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Games Tool Install",
+        "tags": [
+          "games"
+        ]
+      }
+    },
+    "/v1/games/tool_restore": {
+      "post": {
+        "description": "Put a copy back; what is there now is copied first. Errors: not_found, copy_damaged, write_failed, busy.",
+        "operationId": "games_tool_restore",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/bayle__api__routers__games__CopyRef"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GameFolder"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Games Tool Restore",
+        "tags": [
+          "games"
+        ]
+      }
+    },
+    "/v1/games/tool_switch": {
+      "post": {
+        "description": "Errors: not_found, cannot_switch, name_taken, write_failed, busy, not_installed.",
+        "operationId": "games_tool_switch",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SwitchTool"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GameFolder"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Games Tool Switch",
         "tags": [
           "games"
         ]
@@ -11906,6 +12545,52 @@
         ]
       }
     },
+    "/v1/mods/extras": {
+      "post": {
+        "operationId": "mods_extras",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProfileRef"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Extras"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Mods Extras",
+        "tags": [
+          "mods"
+        ]
+      }
+    },
     "/v1/mods/files": {
       "post": {
         "operationId": "mods_files",
@@ -12134,6 +12819,53 @@
           }
         ],
         "summary": "Mods Move In",
+        "tags": [
+          "mods"
+        ]
+      }
+    },
+    "/v1/mods/open_settings": {
+      "post": {
+        "description": "Open the mod's own settings window. Errors: not_found, stale.",
+        "operationId": "mods_open_settings",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ExtraRef"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Extras"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Mods Open Settings",
         "tags": [
           "mods"
         ]
@@ -12882,6 +13614,100 @@
           }
         ],
         "summary": "Mods Set Enabled",
+        "tags": [
+          "mods"
+        ]
+      }
+    },
+    "/v1/mods/set_extra": {
+      "post": {
+        "description": "Errors: not_found, stale, not_saved.",
+        "operationId": "mods_set_extra",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ExtraParams"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Extras"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Mods Set Extra",
+        "tags": [
+          "mods"
+        ]
+      }
+    },
+    "/v1/mods/set_me3_args": {
+      "post": {
+        "description": "The profile's extra me3 launch options. Errors: not_found, invalid_value, not_saved.",
+        "operationId": "mods_set_me3_args",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Me3ArgsParams"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Extras"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Mods Set Me3 Args",
         "tags": [
           "mods"
         ]
@@ -13934,7 +14760,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/CopyRef"
+                "$ref": "#/components/schemas/bayle__api__routers__saves__CopyRef"
               }
             }
           },
@@ -14212,7 +15038,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/CopyRef"
+                "$ref": "#/components/schemas/bayle__api__routers__saves__CopyRef"
               }
             }
           },
@@ -15475,6 +16301,33 @@
           }
         ],
         "summary": "Settings Me3",
+        "tags": [
+          "settings"
+        ]
+      }
+    },
+    "/v1/settings/me3_setup": {
+      "get": {
+        "description": "The player's me3, its settings file and its profiles. Reads only.",
+        "operationId": "settings_me3_setup",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Me3SetupView"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Settings Me3 Setup",
         "tags": [
           "settings"
         ]

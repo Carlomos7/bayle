@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { FileArchive, FolderOpen } from 'lucide-react';
 import type { InstallPreview, OverhaulSetup } from '@/api';
 import { useApi } from '@/data/ApiProvider';
@@ -12,13 +12,28 @@ import { Advanced } from '@/components/bayle/advanced';
 import { OverhaulSheet } from '@/features/overhaul';
 import { cn, plural } from '@/lib/utils';
 
-/** One way to install: a radio with what it means under it. */
-function Way({ checked, onPick, title, tag, children }: { checked: boolean; onPick: () => void; title: string; tag?: string; children: ReactNode }) {
+type Dll = NonNullable<InstallPreview['dlls']>[number];
+
+/** The DLLs of a download: which ones me3 loads, and which of those start early. */
+function DllList({ dlls, onChange }: { dlls: Dll[]; onChange: (dlls: Dll[]) => void }) {
+  const set = (path: string, patch: Partial<Dll>) => onChange(dlls.map((d) => (d.path === path ? { ...d, ...patch } : d)));
   return (
-    <label className={cn('flex cursor-pointer items-start gap-3 rounded-lg border px-3 py-2.5', checked ? 'border-accent bg-hover' : 'border-line2 hover:border-t4')}>
-      <input type="radio" name="install-way" checked={checked} onChange={onPick} aria-label={title} className="mt-1 accent-accent" />
-      <span className="min-w-0"><span className="flex items-center gap-2 text-body font-medium">{title}{tag && <Tag tone="accent">{tag}</Tag>}</span><span className="mt-0.5 block text-xs text-t3">{children}</span></span>
-    </label>
+    <div>
+      <div className="mb-2 text-ui font-semibold">Which DLLs should me3 load?</div>
+      <ul className="m-0 max-h-[240px] list-none overflow-y-auto rounded-lg border border-line2 p-0">
+        {dlls.map((d) => (
+          <li key={d.path} className="border-b border-line px-3 py-2 last:border-b-0">
+            <div className="flex items-center gap-3">
+              <Checkbox checked={d.load} aria-label={`Load ${d.path}`} onCheckedChange={(load) => set(d.path, { load })} />
+              <span className={cn('min-w-0 flex-1 truncate font-mono text-ui', !d.load && 'text-t4')} title={d.path}>{d.path}</span>
+              {d.load && <label className="flex shrink-0 cursor-pointer items-center gap-1.5 text-xs text-t3"><Checkbox checked={d.early} aria-label={`Start ${d.path} early`} onCheckedChange={(early) => set(d.path, { early })} />start early</label>}
+            </div>
+            {d.why && <div className={cn('mt-0.5 pl-7 text-xs', d.load && d.risky ? 'text-warn' : 'text-t3')}>{d.load && d.risky ? `Careful: ${d.why}. Loading it can stop the game from starting.` : d.why}</div>}
+          </li>
+        ))}
+      </ul>
+      <p className="mt-1.5 mb-0 text-xs text-t3">Files you don't load are still copied, since the mod may need them. Change the order later by dragging on Mods.</p>
+    </div>
   );
 }
 
@@ -73,13 +88,15 @@ export function InstallDialog({ path }: { path?: string }) {
     void read(path);
   }, [path, profileId, read]);
 
-  /** The player's pick between merging and a plain install; null until they touch it. */
+  /** The player's pick between merging and a plain install; null until they touch it. Bayle only picks merging for an overhaul it has a recipe for. */
   const [picked, setPicked] = useState<boolean | null>(null);
-  const choice = preview?.detectedAs === 'package' && !!preview.setupId;
-  const merging = !!preview?.setupId && (!choice || (picked ?? !!preview.likelyOverhaul));
+  const known = preview?.detectedAs === 'overhaul';
+  const merging = !!preview?.setupId && (picked ?? known);
 
   const setup = useSetup(merging ? preview?.setupId : undefined, profileId ?? '');
-  const blocked = merging ? !setup.data || setup.data.recipe?.check === 'mismatch' : !preview?.items.some((i) => i.include);
+  const blocked = merging ? !setup.data || setup.data.recipe?.check === 'mismatch' : !preview?.items.some((i) => i.include) || (preview.detectedAs === 'native' && !!preview.dlls && !preview.dlls.some((d) => d.load));
+  const loads = preview?.dlls?.filter((d) => d.load) ?? [];
+  const skips = (preview?.dlls?.length ?? 0) - loads.length;
 
   const install = () => {
     if (!profile || !preview) return;
@@ -98,7 +115,11 @@ export function InstallDialog({ path }: { path?: string }) {
       title={preview ? `Install ${preview.name}${preview.version ? ` ${preview.version}` : ''}` : 'Install mod'}
       description={preview ? `Into ${profile?.name}. Bayle found ${preview.detectedAs === 'native' ? 'a native (a DLL me3 injects)' : preview.detectedAs === 'overhaul' ? 'a recipe for it, so it is built on top of your other mods' : 'a package (game files me3 overlays)'}.` : 'From a .zip, .7z, .rar, a .dll or a folder. Bayle finds the mod inside, even below a wrapper folder. You can also drop it anywhere on Bayle\'s window.'}
       footer={preview
-        ? <><Button variant="ghost" className="mr-auto" onClick={() => { setPreview(null); setPicked(null); setProblem(null); }}>Back</Button><Button variant="ghost" onClick={close}>Cancel</Button><Button variant="primary" onClick={install} disabled={blocked}>Install</Button></>
+        ? <><Button variant="ghost" className="mr-auto" onClick={() => { setPreview(null); setPicked(null); setProblem(null); }}>Back</Button><Button variant="ghost" onClick={close}>Cancel</Button>
+          {preview.overhaulRefused
+            ? <Button disabled title={preview.overhaulRefused}>Install as overhaul</Button>
+            : preview.setupId && <Button onClick={() => setPicked(!merging)}>{merging ? 'Install as normal mod…' : 'Install as overhaul…'}</Button>}
+          <Button variant="primary" onClick={install} disabled={blocked}>{merging ? 'Install as overhaul' : known || picked === false ? 'Install as normal mod' : 'Install'}</Button></>
         : <Button variant="ghost" onClick={close}>Cancel</Button>}>
       {!preview ? (
         <div className="grid grid-cols-2 gap-3">
@@ -113,22 +134,36 @@ export function InstallDialog({ path }: { path?: string }) {
         </div>
       ) : (
         <div className="flex flex-col gap-2">
-          <div className="flex items-center gap-2 text-xs text-t3"><Tag tone={preview.detectedAs === 'overhaul' ? 'vio' : 'neutral'}>{preview.detectedAs === 'overhaul' ? 'has a recipe' : preview.detectedAs}</Tag><span className="truncate font-mono">{preview.source}</span></div>
+          <div className="flex items-center gap-2 text-xs text-t3"><Tag tone={known ? 'vio' : 'neutral'}>{known ? 'known overhaul' : preview.detectedAs}</Tag><span className="truncate font-mono">{preview.source}</span></div>
           {preview.warnings.map((w) => <p key={w} className="m-0 text-xs text-warn">{w}</p>)}
           <p className="m-0 text-body">{merging ? 'Bayle merges it with your other mods and loads it last, so both keep working.' : preview.detectedAs === 'native' ? 'Bayle adds it to the DLLs me3 loads.' : 'Bayle adds it to the load order as a normal mod.'}</p>
+          {!known && merging && <p className="m-0 text-ui text-warn">Only do this if the mod's page calls it an overhaul or says to merge it. Your other mods get merged into it, and it loads last.</p>}
+          {(known || preview.overhaulRefused) && !merging && <p className="m-0 text-ui text-warn">{preview.overhaulRefused ?? 'Bayle knows this one as an overhaul.'} As a normal mod, only one version of a file it shares with another mod is used.</p>}
+          {preview.overhaulHint && !merging && <p className="m-0 text-ui text-t2">This might be an overhaul: {preview.overhaulHint}. Check the mod's page. If it is one, use Install as overhaul.</p>}
+          {!merging && loads.length > 0 && <p className="m-0 text-ui text-t2">Loads {loads.map((d) => d.path.split('/').pop()).join(', ')}.{skips > 0 && ` ${plural(skips, 'other DLL')} won't be loaded; Advanced says why.`}</p>}
+          {!!preview.authorSays?.length && (
+            <div className="rounded-lg border border-line2 px-3 py-2">
+              <div className="text-xs font-semibold text-t2">From the author's readme</div>
+              <ul className="m-0 mt-1 flex list-disc flex-col gap-0.5 pl-4 text-xs text-t2">{preview.authorSays.map((l) => <li key={l}>{l}</li>)}</ul>
+            </div>
+          )}
           {!merging && preview.notes?.map((n) => <p key={n} className="m-0 text-ui text-t2">{n}</p>)}
           {merging && (setup.isError ? <p role="alert" className="m-0 text-ui text-bad">{setup.error.message}</p> : !setup.data ? <p role="status" className="m-0 text-xs text-t3">Working out the plan…</p> : <MergePlan setup={setup.data} />)}
           <Advanced label={merging ? 'how it goes in, and every file' : 'how it goes in, and which files'}>
-          {choice && (
-            <fieldset className="m-0 flex flex-col gap-2 border-0 p-0">
-              <legend className="mb-2 p-0 text-ui font-semibold">How should it go in?</legend>
-              <Way checked={merging} onPick={() => setPicked(true)} title="Merge it as an overhaul" tag={preview.likelyOverhaul ? 'Recommended' : undefined}>
-                For big mods that change a lot of the game. Bayle loads it last and combines it with your other mods, so both keep working.
-              </Way>
-              <Way checked={!merging} onPick={() => setPicked(false)} title="Install as a normal mod">
-                For small mods. If another mod changes the same file, only one of them is used.
-              </Way>
-            </fieldset>
+          {!merging && !!preview.dlls?.length && <DllList dlls={preview.dlls} onChange={(dlls) => setPreview({ ...preview, dlls })} />}
+          {!merging && !!preview.authorSettings?.length && (
+            <div>
+              <div className="mb-1 text-ui font-semibold">Profile settings the author uses</div>
+              <p className="m-0 mb-2 text-xs text-t3">Not used unless you tick them. They change the whole profile, so every mod in it is affected.</p>
+              {preview.authorSettings.map((x) => (
+                <label key={x.key} className="flex cursor-pointer items-center gap-3 py-1 text-ui">
+                  <Checkbox checked={x.use} aria-label={x.label} onCheckedChange={(use) => setPreview({ ...preview, authorSettings: preview.authorSettings!.map((y) => (y.key === x.key ? { ...y, use } : y)) })} />
+                  <span className="flex-1">{x.label}: {x.value}</span><span className="text-xs text-t3">now {x.now}</span>
+                </label>
+              ))}
+              {preview.authorSettings.some((x) => x.use && x.key === 'mem_patch' && x.value === 'off') && <p className="mt-1 mb-0 text-xs text-warn">Less memory can stop the DLC from loading.</p>}
+              {preview.authorSettings.some((x) => x.use && x.key === 'start_online' && x.value === 'on') && <p className="mt-1 mb-0 text-xs text-warn">Playing on the official servers with mods can get your account banned.</p>}
+            </div>
           )}
             {merging && setup.data && <Button size="sm" className="self-start" onClick={() => setSetupOpen(true)}>Change files and DLLs…</Button>}
           {!merging && <ul className="m-0 list-none overflow-hidden rounded-lg border border-line2 p-0">

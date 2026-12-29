@@ -555,6 +555,60 @@ def set_setting(m: Mods, p: SettingParams) -> SettingResult:
     return SettingResult(changed=got.changed, key=got.key)
 
 
+# ----------------------------------------------------------------------------- notes and other extras
+class ModExtra(Result):
+    index: int
+    name: str
+    note: str
+    program: str  # the mod's own settings window ("" when it has none)
+    before_play: bool  # it opens before Play
+
+
+class Extras(Result):
+    mods: list[ModExtra]  # only the mods that have a note or a settings window
+    me3_args: str
+
+
+@router.post("/extras", name="mods_extras")
+def extras(m: Mods, p: ProfileRef) -> Extras:
+    return Extras(**m.extras(p.profile))
+
+
+class ExtraRef(ProfileRef):
+    index: int
+    expect: str  # the mod's name the client saw
+
+
+class ExtraParams(ExtraRef):
+    note: str | None = None  # null leaves it; "" removes it
+    before_play: bool | None = None
+
+
+@router.post("/set_extra", name="mods_set_extra")
+def set_extra(m: Mods, p: ExtraParams) -> Extras:
+    """Errors: not_found, stale, not_saved."""
+    m.set_extra(p.profile, p.index, p.expect, p.note, p.before_play)
+    return Extras(**m.extras(p.profile))
+
+
+@router.post("/open_settings", name="mods_open_settings")
+def open_settings(m: Mods, p: ExtraRef) -> Extras:
+    """Open the mod's own settings window. Errors: not_found, stale."""
+    m.open_mod_settings(p.profile, p.index, p.expect)
+    return Extras(**m.extras(p.profile))
+
+
+class Me3ArgsParams(ProfileRef):
+    text: str
+
+
+@router.post("/set_me3_args", name="mods_set_me3_args")
+def set_me3_args(m: Mods, p: Me3ArgsParams) -> Extras:
+    """The profile's extra me3 launch options. Errors: not_found, invalid_value, not_saved."""
+    m.set_me3_args(p.profile, p.text)
+    return Extras(**m.extras(p.profile))
+
+
 # ----------------------------------------------------------------------------- the profile itself
 class ProfileBlock(Result):
     reason: str  # why it can't be renamed, copied or moved now: "" | no-profile | managed | busy | game-running

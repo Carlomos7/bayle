@@ -10,7 +10,7 @@ const settle = async () => { await flush(); await flush(); };
 
 const engineSettings: EngineSettings = {
   theme: 'dark', effects: 'full', launcher_channel: 'beta',
-  play_update_merge: true, overhaul_install: true, play_boot_boost: true, play_show_logos: false, play_diagnostics: false,
+  play_update_merge: true, play_me3_file: true, play_boot_boost: true, play_show_logos: false, play_diagnostics: false,
   play_clear_before: true, play_clear_after: false, warn_dead_shells: true,
   offline_strip_overhaul: false, offline_start_steam: true, offline_skip_confirm: false,
   play_backup_before: true, play_repair_after: true, play_repair_after_eldenring: false,
@@ -48,7 +48,7 @@ describe('settings over the engine', () => {
     await settle();
     const s = await api.getSettings();
     expect(asked(t, 'settings_folder')).toEqual([{ kind: 'settings' }]);
-    expect(s.launch).toMatchObject({ autoRebuild: true, installOverhauls: true, closeLeftoversAfter: false, warnLeftovers: true, offlineStartSteam: true });
+    expect(s.launch).toMatchObject({ autoRebuild: true, useMe3File: true, closeLeftoversAfter: false, warnLeftovers: true, offlineStartSteam: true });
     expect(s.saves).toMatchObject({ backupBeforeLaunch: true, keepCopies: 12, repairAfterQuit: { eldenring: false } });
     expect(s.updates).toEqual({ channel: 'beta', checkOnStart: true, me3Notices: false });
     expect(s.appearance).toEqual({ theme: 'dark', effects: 'full', density: 'comfortable' });
@@ -138,12 +138,12 @@ describe('settings over the engine', () => {
 
   it('answers the defaults from the engine defaults', async () => {
     // A fresh settings file, as settings_defaults reports it (not the page's own, changed values).
-    const fresh: EngineSettings = { ...engineSettings, launcher_channel: 'stable', overhaul_install: false, play_backup_before: false, play_clear_after: true, check_me3_updates: true, backups_keep: 20, game_exe: '' };
+    const fresh: EngineSettings = { ...engineSettings, launcher_channel: 'stable', play_me3_file: false, play_backup_before: false, play_clear_after: true, check_me3_updates: true, backups_keep: 20, game_exe: '' };
     const { t, api, off } = setup({ settings: page, settings_defaults: { settings: fresh } });
     await settle();
     const d = await api.getDefaultSettings();
     expect(asked(t, 'settings_defaults')).toEqual([undefined]);
-    expect(d.launch.installOverhauls).toBe(false);
+    expect(d.launch.useMe3File).toBe(false);
     expect(d.saves).toMatchObject({ keepCopies: 20, repairAfterQuit: { eldenring: false } });
     expect(d.updates.channel).toBe('stable');
     expect(d.appearance.density).toBe('comfortable');

@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ArrowLeft, FileText, Keyboard, MoreHorizontal, Wrench } from 'lucide-react';
 import type { ConfigFileRef } from '@/api';
-import { useAction, useConfigContents, useConfigFiles, useCurrent } from '@/data/hooks';
+import { useAction, useConfigContents, useConfigFiles, useGameFolder, useCurrent } from '@/data/hooks';
 import { useSearchRequest } from '@/app/nav';
 import { toast } from '@/state/toasts';
 import { EmptyState, Notice, Page, PageHeader } from '@/components/bayle/layout';
@@ -47,7 +47,8 @@ export function ConfigsPage() {
   const extra = mod?.more.find((f) => f.id === chosen?.file && !f.isSetup) ?? (mod?.main.length ? undefined : mod?.more.find((f) => !f.isSetup));
   const ids = useMemo(() => [...mods.flatMap((m) => m.main.map((f) => f.id)), ...(extra ? [extra.id] : [])], [mods, extra]);
   const contents = useConfigContents(profile?.id, ids);
-  const clashes = useMemo(() => keyClashes(mods, contents.files), [mods, contents.files]);
+  const tools = useGameFolder().data?.tools;
+  const clashes = useMemo(() => keyClashes(mods, contents.files, tools), [mods, contents.files, tools]);
 
   /* ---------------------------------------------------------------- drafts: one Save for the whole mod */
   const handles = useRef(new Map<string, DraftHandle>());
@@ -132,8 +133,8 @@ export function ConfigsPage() {
         <div className="mb-5 overflow-hidden rounded-lg border border-line2">
           {clashes.map(({ a, b, keys }) => (
             <Notice key={`${a.fileId}${a.section}${a.field.key}${b.fileId}${b.section}${b.field.key}`} tone="warn" icon={<Keyboard />} title={`${a.mod} and ${b.mod} both use ${keys}.`}
-              actions={[a, b].map((x) => <Button key={x.modId} size="sm" onClick={() => go({ mod: x.modId }, rowId(x.fileId, x.section, x.field.key))}>Change in {x.mod}</Button>)}>
-              Pressing it does both.
+              actions={[a, b].filter((x) => !x.tool).map((x) => <Button key={x.modId} size="sm" onClick={() => go({ mod: x.modId }, rowId(x.fileId, x.section, x.field.key))}>Change in {x.mod}</Button>)}>
+              Pressing it does both.{[a, b].filter((x) => x.tool).map((x) => ` ${x.mod}'s (${x.field.label}) is changed in its own menu in the game.`).join('')}
             </Notice>
           ))}
         </div>

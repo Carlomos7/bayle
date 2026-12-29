@@ -6,6 +6,8 @@ export const qk = {
   me3Update: ['me3Update'] as const,
   gameFolder: ['gameFolder'] as const,
   profileOptions: (profileId: string) => ['profileOptions', profileId] as const,
+  me3Setup: ['me3Setup'] as const,
+  profileExtras: (profileId: string) => ['profileExtras', profileId] as const,
   games: ['games'] as const,
   profiles: (gameId: string) => ['profiles', gameId] as const,
   profile: (profileId: string) => ['profile', profileId] as const,

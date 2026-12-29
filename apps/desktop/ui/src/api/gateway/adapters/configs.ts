@@ -12,7 +12,7 @@ import type { ActionResult, ConfigFile, ConfigFileRef, ConfigFormat, ConfigPaste
 import type { components } from '../engine.gen';
 import type { Gateway } from '../hub';
 import { GatewayError } from '../transport';
-import { asValue, langOf, parseForm, valueText, type FieldSpot, type FormLang } from './configForm';
+import { asValue, editJson, langOf, parseForm, valueText, type FieldSpot, type FormLang } from './configForm';
 import { COOP, COOP_SECTIONS, plainName } from './configWords';
 
 /** Operation ids this adapter uses (OpenAPI operationId of the mod_configs router). */
@@ -118,7 +118,7 @@ const formatOf = (name: string): ConfigFormat => {
 };
 
 /** What a save needs from the read it follows: the file's sha, how to write it, and where each form field sits. */
-interface Opened { sha: string; seamless: boolean; spots: Map<string, FieldSpot> }
+interface Opened { sha: string; seamless: boolean; spots: Map<string, FieldSpot>; /** A JSON file is written whole, from the text it had. */ json?: string }
 
 export function configsApi(gateway: Gateway): Partial<BayleApi> {
   // Saved against the sha the file had when it was read (the engine refuses a changed file with `stale`).
@@ -149,7 +149,7 @@ export function configsApi(gateway: Gateway): Partial<BayleApi> {
       const r = await gateway.call<EngineConfigRead>(OP.open, { profile: profileId, path: hit.file.path, seamless: coop });
       const lang = langOf(hit.ref.name);
       const form = lang ? parseForm(lang, r.text) : null;
-      opened.set(slot(profileId, id), { sha: r.sha, seamless: hit.file.kind === 'seamless', spots: form?.spots ?? new Map() });
+      opened.set(slot(profileId, id), { sha: r.sha, seamless: hit.file.kind === 'seamless', spots: form?.spots ?? new Map(), ...(lang === 'json' ? { json: r.text } : {}) });
       const out: ConfigFile = { ...hit.ref, path: r.path, format: formatOf(hit.ref.name), text: r.text };
       const sections = form?.sections;
       if (sections) {
@@ -201,9 +201,11 @@ export function configsApi(gateway: Gateway): Partial<BayleApi> {
         const edits = Object.entries(change.values).map(([k, value]) => {
           const spot = was.spots.get(k);
           if (!spot) throw gone(`${k} is no longer in this file.`);
-          return { section: spot.section, key: spot.key, value: valueText(spot, value) };
+          return { spot, value };
         });
-        saved = await gateway.call<EngineSaved>(OP.save, { ...base, kind: was.seamless ? 'seamless' : 'values', edits });
+        saved = await gateway.call<EngineSaved>(OP.save, was.json !== undefined
+          ? { ...base, kind: 'text', text: editJson(was.json, edits) }
+          : { ...base, kind: was.seamless ? 'seamless' : 'values', edits: edits.map(({ spot, value }) => ({ section: spot.section, key: spot.key, value: valueText(spot, value) })) });
       }
       opened.delete(slot(profileId, id)); // the sha moved on; the page reads the file again
       // No Activity entry: a save is an immediate write the engine does not log as a job.

@@ -12,6 +12,8 @@ export const useAppInfo = () => { const api = useApi(); return useQuery({ queryK
 export const useMe3Update = () => { const api = useApi(); return useQuery({ queryKey: qk.me3Update, queryFn: () => api.getMe3Update() }); };
 export const useGameFolder = () => { const api = useApi(); return useQuery({ queryKey: qk.gameFolder, queryFn: () => api.getGameFolder() }); };
 export const useProfileOptions = (profileId: string) => { const api = useApi(); return useQuery({ queryKey: qk.profileOptions(profileId), queryFn: () => api.getProfileOptions(profileId) }); };
+export const useMe3Setup = (enabled = true) => { const api = useApi(); return useQuery({ queryKey: qk.me3Setup, queryFn: () => api.getMe3Setup(), enabled }); };
+export const useProfileExtras = (profileId: string | undefined) => { const api = useApi(); return useQuery({ queryKey: qk.profileExtras(profileId ?? ''), queryFn: () => api.getProfileExtras(profileId!), enabled: !!profileId }); };
 export const useGames = () => { const api = useApi(); return useQuery({ queryKey: qk.games, queryFn: () => api.getGames() }); };
 export const useProfiles = (gameId: string) => { const api = useApi(); return useQuery({ queryKey: qk.profiles(gameId), queryFn: () => api.listProfiles(gameId) }); };
 export const useProfile = (profileId: string | undefined) => { const api = useApi(); return useQuery({ queryKey: qk.profile(profileId ?? ''), queryFn: () => api.getProfile(profileId!), enabled: !!profileId }); };

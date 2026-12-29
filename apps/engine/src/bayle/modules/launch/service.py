@@ -20,7 +20,7 @@ from bayle.modules import ports
 from bayle.modules.games import catalog, game_folder
 from bayle.modules.games import ports as game_ports
 from bayle.modules.games.locate import Locations
-from bayle.modules.launch import game_checks
+from bayle.modules.launch import game_checks, game_tools
 from bayle.modules.launch import play as play_service
 from bayle.modules.mods import profile_edit
 from bayle.modules.mods import rebuild as mod_merge
@@ -120,6 +120,48 @@ class LaunchService:
             raise OperationError("not_installed", "The game is not on this PC.")
         return str(folder), game_folder.report(Path(folder))
 
+    def tool_copies(self) -> list[game_tools.Copy]:
+        return game_tools.copies(self._loc().game.key)
+
+    def _tools_folder(self) -> tuple[Path, str]:
+        """The game's folder, when it may be changed. Raises no_game, not_installed, busy."""
+        loc = self._loc()
+        folder = loc.game_dir()
+        if not folder:
+            raise OperationError("not_installed", "The game is not on this PC.")
+        if loc.game_running():
+            raise Busy("Close the game first: it has these files open.", {"reason": "game_running"})
+        if self._jobs.busy:
+            raise Busy("Wait for the current job to finish.", {"reason": "job"})
+        return Path(folder), loc.game.key
+
+    def _change_tools(self, work: Callable[[Path, str], Any]) -> Any:
+        try:
+            return work(*self._tools_folder())
+        except OSError as e:
+            raise OperationError("write_failed", f"The game's folder can't be changed: {e}.") from e
+
+    def switch_tool(self, key: str, on: bool) -> None:
+        self._change_tools(lambda folder, game: game_tools.switch(folder, game, key, on))
+
+    def copy_tool(self, key: str) -> None:
+        self._change_tools(lambda folder, game: game_tools.keep_copy(folder, game, key))
+
+    def restore_tool(self, copy_id: str) -> None:
+        self._change_tools(lambda folder, game: game_tools.restore(folder, game, copy_id))
+
+    def install_tool(self, source: str) -> dict[str, Any]:
+        """{name, kept, setup}. An .exe the player picked is the tool's own installer: the tools here are copied first,
+        then it is opened (setup True) and the player follows it."""
+        src = Path(source)
+        if not src.exists():
+            raise OperationError("not_found", "That download is not there.", {"name": src.name})
+        if game_tools.is_setup(src):
+            self._change_tools(game_tools.prepare_setup)
+            ports.open_path(src)
+            return {"name": src.name, "kept": [], "setup": True}
+        return {**self._change_tools(lambda folder, game: game_tools.install(folder, game, src)), "setup": False}
+
     # ---- profiles
     def _launch_profile(self, source: str) -> play_service.LaunchProfile:
         found = play_service.launch_profile_from_path(source, self._loc()) if source else None
@@ -148,7 +190,11 @@ class LaunchService:
         """Remember the setup Play uses next ("" forgets it). Raises not_found."""
         game = self._loc().game
         if source:
-            play_service.remember_profile(self._launch_profile(source).source, game)
+            found = self._launch_profile(source)
+            named = ports.profile_games(Path(found.profile))
+            if named and game.key not in named:  # a profile of another game is that game's, whichever is selected
+                game = next((g for g in catalog.GAMES if g.key in named), game)
+            play_service.remember_profile(found.source, game)
         else:
             play_service.forget_profile(game)
 

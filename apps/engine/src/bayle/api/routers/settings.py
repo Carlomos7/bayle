@@ -135,6 +135,39 @@ def me3(s: Settings, _q: Annotated[NoParams, Query()]) -> Me3Version:
     return Me3Version(version=s.me3_version())
 
 
+class Me3FileView(Result):
+    path: str | None  # None: there is no me3.toml
+    games: dict[str, dict[str, Any]]  # game key -> what it sets: boot_boost, skip_logos, skip_steam_init, exe
+    problem: str  # why it does not read
+
+
+class Me3Profile(Result):
+    path: str
+    name: str
+    game: str
+    mods: int
+    problem: str
+
+
+class Me3SetupView(Result):
+    exe: str | None  # None: me3 is not on this PC
+    version: str | None
+    file: Me3FileView
+    profiles: list[Me3Profile]
+
+
+@router.get("/me3_setup", name="settings_me3_setup")
+def me3_setup(s: Settings, _q: Annotated[NoParams, Query()]) -> Me3SetupView:
+    """The player's me3, its settings file and its profiles. Reads only."""
+    got = s.me3_setup()
+    return Me3SetupView(
+        exe=got.exe,
+        version=got.version,
+        file=Me3FileView(**vars(got.file)),
+        profiles=[Me3Profile(**vars(p)) for p in got.profiles],
+    )
+
+
 class Me3Update(Result):
     version: str | None
     latest: str | None

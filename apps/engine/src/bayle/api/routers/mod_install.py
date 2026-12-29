@@ -154,6 +154,9 @@ class Choices(Params):
     library_choice: str = ""
     overhaul: bool = False
     setup: SetupForm | None = None
+    dlls: tuple[str, ...] | None = None  # the DLLs me3 loads, by their path in the mod (null: as planned)
+    early: tuple[str, ...] | None = None  # the ones that start early (null: as the author says)
+    settings: tuple[str, ...] = ()  # the author's profile settings to write into the profile, by key
 
     def values(self) -> InstallChoices:
         d = self.model_dump(exclude={"setup", "exclude"})

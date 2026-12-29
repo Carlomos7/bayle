@@ -8,10 +8,10 @@
  * dialog cancelled and never followed by another install keeps its unpacked copy until then.
  * shortcut: no cancel hook in BayleApi to close the open install at once, upgrade with a closeInstall member.
  *
- * A download the engine matches to an overhaul (option `matched`, with the Settings switch on) opens the Overhaul sheet
+ * A download the engine matches to an overhaul (option `matched`) opens the Overhaul sheet
  * (detectedAs 'overhaul', setupId `install:<install id>`); overhaul.ts reads its form and finishes it. A hint
- * (`suggested`) is only the engine's guess: every package carries the setupId so the dialog offers both ways, and
- * likelyOverhaul picks which one starts selected.
+ * (`suggested`) is only a note: every package carries the setupId so the dialog offers both ways, and starts on a
+ * normal install.
  */
 import type { BayleApi } from '../../BayleApi';
 import type { InstallPreview } from '../../types';
@@ -42,6 +42,11 @@ interface EnginePlan {
   library?: { blocked?: boolean };
   option?: 'plain' | 'suggested' | 'matched' | 'refused';
   overhaul?: { refusal?: string } | null;
+  overhaul_hint?: { reason: string; file: string } | null;
+  natives?: { path: string; load: boolean; why: string; entry: { load_early?: boolean } }[];
+  author_settings?: { key: string; value: unknown; now: unknown }[];
+  author_says?: string[];
+  own_me3?: boolean;
   root?: string;
   unpacked?: string;
   entries?: { kind: string; path: string; load_early?: boolean; load_before?: { id: string }[]; load_after?: { id: string }[] }[];
@@ -55,17 +60,30 @@ const WHAT: Record<string, string> = {
   loader: 'another mod loader', files: "the mod's files", other: 'not recognised',
 };
 
+const HINT: Record<string, (file: string) => string> = {
+  installer: (f) => `it comes with its own install script (${baseName(f)})`,
+  regulation_with_dlls: () => 'it changes the game\'s parameters and has its own DLLs',
+};
+const WHY: Record<string, string> = {
+  listed: 'the author loads it', not_listed: "not in the author's setup", author_off: 'off in the author\'s setup',
+  bundled: 'part of a program inside this mod', left_out: 'you left it out before',
+};
+const SETTING: Record<string, string> = {
+  start_online: 'Connect to the official servers', disable_arxan: 'Turn off Arxan',
+  mem_patch: 'Give the game more memory', mem_patch_heap_size: 'Memory for the game (MB)',
+};
+const shown = (v: unknown) => (v === true ? 'on' : v === false ? 'off' : v == null ? "me3's default" : String(v));
+
 function toPreview(source: string, plan: EnginePlan, overhaulOn: boolean, installId: string): InstallPreview {
   const warnings: string[] = [];
   if (plan.name_problem) warnings.push(plan.name_problem);
   if (plan.id_taken) warnings.push(`Another mod in this profile already uses the id "${plan.id}".`);
   if (plan.already_listed?.length) warnings.push('This mod is already in the profile, so installing updates it.');
   if (plan.library?.blocked) warnings.push("A shared copy of this mod can't be updated from here.");
-  if (plan.option === 'refused' && plan.overhaul?.refusal) warnings.push(plan.overhaul.refusal);
+  if (plan.own_me3) warnings.push('This download brings its own copy of me3, which you already have. If its page also offers a plugin or mod-only version, use that one.');
   const offered = overhaulOn && !!installId;
   const overhaul = plan.option === 'matched' && offered;
   const choice = plan.kind === 'package' && offered && (plan.option === 'suggested' || plan.option === 'plain');
-  if (!overhaul && !choice && (plan.option === 'suggested' || plan.option === 'matched')) warnings.push('This download looks like an overhaul, but it installs as an ordinary mod: "Install overhauls with Bayle" is off in Settings, or it has no game files to merge.');
   const notes = (plan.entries ?? []).filter((e) => e.kind === 'native').flatMap((e) => {
     const how = [
       ...(e.load_early ? ['starts early'] : []),
@@ -78,7 +96,11 @@ function toPreview(source: string, plan: EnginePlan, overhaulOn: boolean, instal
     source,
     detectedAs: overhaul ? 'overhaul' : plan.kind === 'native' ? 'native' : 'package',
     ...(overhaul || choice ? { setupId: `install:${installId}` } : {}),
-    ...(choice && plan.option === 'suggested' ? { likelyOverhaul: true } : {}),
+    ...(choice && plan.overhaul_hint ? { overhaulHint: HINT[plan.overhaul_hint.reason]?.(plan.overhaul_hint.file) } : {}),
+    ...(plan.option === 'refused' && plan.overhaul?.refusal ? { overhaulRefused: plan.overhaul.refusal } : {}),
+    ...(plan.natives?.length ? { dlls: plan.natives.map((n) => ({ path: n.path, load: n.load, early: !!n.entry.load_early, why: WHY[n.why], risky: ['not_listed', 'author_off', 'bundled'].includes(n.why) })) } : {}),
+    ...(plan.author_settings?.length ? { authorSettings: plan.author_settings.map((s) => ({ key: s.key, label: SETTING[s.key] ?? s.key, value: shown(s.value), now: shown(s.now), use: false })) } : {}),
+    ...(plan.author_says?.length ? { authorSays: plan.author_says } : {}),
     name: plan.name,
     // shortcut: the engine reads no version from a download, shown empty until it does.
     items: (plan.contents ?? []).map((c) => ({ path: c.name, what: WHAT[c.group] ?? c.group, include: c.on, size: bytes(c.size) })),
@@ -119,6 +141,9 @@ export function installApi(gateway: Gateway, open: Map<string, Held>): Partial<B
         id: held.plan.id ?? '',
         variant: held.plan.variant || null,
         exclude: preview.items.filter((i) => !i.include).map((i) => i.path),
+        dlls: preview.dlls ? preview.dlls.filter((d) => d.load).map((d) => d.path) : null,
+        early: preview.dlls ? preview.dlls.filter((d) => d.load && d.early).map((d) => d.path) : null,
+        settings: preview.authorSettings?.filter((s) => s.use).map((s) => s.key) ?? [],
       };
       const { result, entry } = await runJob(gateway, OP.finish, { install_id: held.installId, choices, expect: held.stamp }, 'install');
       open.delete(preview.source);

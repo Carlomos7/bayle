@@ -247,6 +247,86 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/games/tool_copy": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Games Tool Copy
+         * @description Keep a copy of the tool's files in Bayle's data folder.
+         */
+        post: operations["games_tool_copy"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/games/tool_install": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Games Tool Install
+         * @description Errors: not_found, not_a_tool, touches_game, name_taken, install_failed, write_failed, busy.
+         */
+        post: operations["games_tool_install"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/games/tool_restore": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Games Tool Restore
+         * @description Put a copy back; what is there now is copied first. Errors: not_found, copy_damaged, write_failed, busy.
+         */
+        post: operations["games_tool_restore"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/games/tool_switch": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Games Tool Switch
+         * @description Errors: not_found, cannot_switch, name_taken, write_failed, busy, not_installed.
+         */
+        post: operations["games_tool_switch"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/health": {
         parameters: {
             query?: never;
@@ -1621,6 +1701,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/mods/extras": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Mods Extras */
+        post: operations["mods_extras"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/mods/files": {
         parameters: {
             query?: never;
@@ -1710,6 +1807,26 @@ export interface paths {
          *     Errors: profile_blocked, cannot_move_in (details: refusals), stale.
          */
         post: operations["mods_move_in"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/mods/open_settings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Mods Open Settings
+         * @description Open the mod's own settings window. Errors: not_found, stale.
+         */
+        post: operations["mods_open_settings"];
         delete?: never;
         options?: never;
         head?: never;
@@ -2024,6 +2141,46 @@ export interface paths {
         put?: never;
         /** Mods Set Enabled */
         post: operations["mods_set_enabled"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/mods/set_extra": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Mods Set Extra
+         * @description Errors: not_found, stale, not_saved.
+         */
+        post: operations["mods_set_extra"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/mods/set_me3_args": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Mods Set Me3 Args
+         * @description The profile's extra me3 launch options. Errors: not_found, invalid_value, not_saved.
+         */
+        post: operations["mods_set_me3_args"];
         delete?: never;
         options?: never;
         head?: never;
@@ -3112,6 +3269,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/settings/me3_setup": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Settings Me3 Setup
+         * @description The player's me3, its settings file and its profiles. Reads only.
+         */
+        get: operations["settings_me3_setup"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/settings/me3_update": {
         parameters: {
             query?: never;
@@ -3478,6 +3655,10 @@ export interface components {
              * @default false
              */
             after_last: boolean;
+            /** Dlls */
+            dlls?: string[] | null;
+            /** Early */
+            early?: string[] | null;
             /**
              * Exclude
              * @default []
@@ -3510,6 +3691,11 @@ export interface components {
              * @default true
              */
             rebuild: boolean;
+            /**
+             * Settings
+             * @default []
+             */
+            settings: string[];
             setup?: components["schemas"]["SetupForm"] | null;
             /** Variant */
             variant?: string | null;
@@ -3665,13 +3851,6 @@ export interface components {
             name: string;
             /** Path */
             path: string;
-        };
-        /** CopyRef */
-        CopyRef: {
-            /** Entry Id */
-            entry_id: string;
-            /** Folder */
-            folder: string;
         };
         /** CreateProfileParams */
         CreateProfileParams: {
@@ -3888,6 +4067,35 @@ export interface components {
             /** To */
             to: string;
         };
+        /** ExtraParams */
+        ExtraParams: {
+            /** Before Play */
+            before_play?: boolean | null;
+            /** Expect */
+            expect: string;
+            /** Index */
+            index: number;
+            /** Note */
+            note?: string | null;
+            /** Profile */
+            profile: string;
+        };
+        /** ExtraRef */
+        ExtraRef: {
+            /** Expect */
+            expect: string;
+            /** Index */
+            index: number;
+            /** Profile */
+            profile: string;
+        };
+        /** Extras */
+        Extras: {
+            /** Me3 Args */
+            me3_args: string;
+            /** Mods */
+            mods: components["schemas"]["ModExtra"][];
+        };
         /** FailedData */
         FailedData: {
             error: components["schemas"]["ErrorData"];
@@ -4033,6 +4241,8 @@ export interface components {
         };
         /** GameFolder */
         GameFolder: {
+            /** Copies */
+            copies: components["schemas"]["ToolCopy"][];
             /** Folder */
             folder: string;
             /** Tools */
@@ -4087,6 +4297,11 @@ export interface components {
         };
         /** GameTool */
         GameTool: {
+            /** Binds */
+            binds: [
+                string,
+                string
+            ][];
             /** Files */
             files: string[];
             /** Key */
@@ -4095,8 +4310,12 @@ export interface components {
             last_loaded: number | null;
             /** Name */
             name: string;
+            /** On */
+            on: boolean;
             /** Problems */
             problems: string[];
+            /** Switch */
+            switch: string;
             /** Version */
             version: string | null;
         };
@@ -4526,6 +4745,39 @@ export interface components {
             /** Text */
             text: string;
         };
+        /** Me3ArgsParams */
+        Me3ArgsParams: {
+            /** Profile */
+            profile: string;
+            /** Text */
+            text: string;
+        };
+        /** Me3FileView */
+        Me3FileView: {
+            /** Games */
+            games: {
+                [key: string]: {
+                    [key: string]: unknown;
+                };
+            };
+            /** Path */
+            path: string | null;
+            /** Problem */
+            problem: string;
+        };
+        /** Me3Profile */
+        Me3Profile: {
+            /** Game */
+            game: string;
+            /** Mods */
+            mods: number;
+            /** Name */
+            name: string;
+            /** Path */
+            path: string;
+            /** Problem */
+            problem: string;
+        };
         /** Me3SettingsView */
         Me3SettingsView: {
             /** Disable Arxan */
@@ -4542,6 +4794,16 @@ export interface components {
             savefile: string;
             /** Start Online */
             start_online: number;
+        };
+        /** Me3SetupView */
+        Me3SetupView: {
+            /** Exe */
+            exe: string | null;
+            file: components["schemas"]["Me3FileView"];
+            /** Profiles */
+            profiles: components["schemas"]["Me3Profile"][];
+            /** Version */
+            version: string | null;
         };
         /** Me3Update */
         Me3Update: {
@@ -4568,6 +4830,19 @@ export interface components {
             nodes: components["schemas"]["ModNode"][];
             /** Profile */
             profile: string;
+        };
+        /** ModExtra */
+        ModExtra: {
+            /** Before Play */
+            before_play: boolean;
+            /** Index */
+            index: number;
+            /** Name */
+            name: string;
+            /** Note */
+            note: string;
+            /** Program */
+            program: string;
         };
         /** ModFiles */
         ModFiles: {
@@ -6248,6 +6523,13 @@ export interface components {
             /** Restore */
             restore: boolean;
         };
+        /** SwitchTool */
+        SwitchTool: {
+            /** Key */
+            key: string;
+            /** On */
+            on: boolean;
+        };
         /** TakeBack */
         TakeBack: {
             /** Expect */
@@ -6277,6 +6559,40 @@ export interface components {
             profile: string;
             /** Target */
             target: string;
+        };
+        /** ToolCopy */
+        ToolCopy: {
+            /** Files */
+            files: number;
+            /** Id */
+            id: string;
+            /** Key */
+            key: string;
+            /** Made */
+            made: number;
+            /** Name */
+            name: string;
+            /** Why */
+            why: string;
+        };
+        /** ToolInstalled */
+        ToolInstalled: {
+            /** Kept */
+            kept: string[];
+            /** Name */
+            name: string;
+            /** Setup */
+            setup: boolean;
+        };
+        /** ToolRef */
+        ToolRef: {
+            /** Key */
+            key: string;
+        };
+        /** ToolSource */
+        ToolSource: {
+            /** Source */
+            source: string;
         };
         /** TrimParams */
         TrimParams: {
@@ -6410,6 +6726,11 @@ export interface components {
             /** Why */
             why: string;
         };
+        /** CopyRef */
+        bayle__api__routers__games__CopyRef: {
+            /** Id */
+            id: string;
+        };
         /** ToolInfo */
         bayle__api__routers__mods__ToolInfo: {
             /** Key */
@@ -6420,6 +6741,13 @@ export interface components {
             package: string;
             /** What */
             what: string;
+        };
+        /** CopyRef */
+        bayle__api__routers__saves__CopyRef: {
+            /** Entry Id */
+            entry_id: string;
+            /** Folder */
+            folder: string;
         };
         /**
          * ToolInfo
@@ -6793,6 +7121,138 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["GamesPage"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    games_tool_copy: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ToolRef"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GameFolder"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    games_tool_install: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ToolSource"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ToolInstalled"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    games_tool_restore: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["bayle__api__routers__games__CopyRef"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GameFolder"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    games_tool_switch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SwitchTool"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GameFolder"];
                 };
             };
             /** @description Validation Error */
@@ -9072,6 +9532,39 @@ export interface operations {
             };
         };
     };
+    mods_extras: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ProfileRef"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Extras"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     mods_files: {
         parameters: {
             query?: never;
@@ -9224,6 +9717,39 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["JobStarted"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    mods_open_settings: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ExtraRef"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Extras"];
                 };
             };
             /** @description Validation Error */
@@ -9752,6 +10278,72 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Changed"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    mods_set_extra: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ExtraParams"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Extras"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    mods_set_me3_args: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Me3ArgsParams"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Extras"];
                 };
             };
             /** @description Validation Error */
@@ -10507,7 +11099,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["CopyRef"];
+                "application/json": components["schemas"]["bayle__api__routers__saves__CopyRef"];
             };
         };
         responses: {
@@ -10705,7 +11297,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["CopyRef"];
+                "application/json": components["schemas"]["bayle__api__routers__saves__CopyRef"];
             };
         };
         responses: {
@@ -11604,6 +12196,26 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Me3Version"];
+                };
+            };
+        };
+    };
+    settings_me3_setup: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Me3SetupView"];
                 };
             };
         };

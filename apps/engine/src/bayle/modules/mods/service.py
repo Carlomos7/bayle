@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import re
 import tomllib
+from collections.abc import Collection
 from pathlib import Path
 
 from bayle.adapters.formats import me3_profile
@@ -650,14 +651,30 @@ def turn_off_overhaul(preview) -> dict:
 
 # ----------------------------------------------------------------------------- a profile a download ships (S3g)
 def preview_profile_import(
-    unpacked, me3: str, current, *, loc: Locations, new_name: str | None = None, choices: dict[str, str] | None = None
+    unpacked,
+    me3: str,
+    current,
+    *,
+    loc: Locations,
+    new_name: str | None = None,
+    choices: dict[str, str] | None = None,
+    leave_out: Collection[int] = (),
+    settings: Collection[str] = (),
 ):
     """What importing the .me3 a download ships (me3: its path in plan["unpacked"], one of plan["profiles_inside"])
     would do: into current, or into a new profile named new_name beside it (profile_import.ImportPreview: lines,
-    renamed, skipped, refusals, clashes). choices: the player's pick per clashing mod. Raises ModError when it can't be read."""
+    renamed, skipped, refusals, clashes). choices: the player's pick per clashing mod. leave_out: the
+    entries (by position) they unticked. settings: the author's profile settings they ticked (never the save file).
+    Raises ModError when it can't be read."""
+
+    def tune(writer) -> None:
+        said = profile_tools.read_settings(mod_manage.read_text(Path(unpacked) / me3))
+        for key in settings:
+            if key in said and key != "savefile":
+                writer.set_setting(key, said[key])
 
     return profile_import.preview_import(
-        Path(unpacked), me3, Path(current), loc=loc, new_name=new_name, choices=choices
+        Path(unpacked), me3, Path(current), loc=loc, new_name=new_name, choices=choices, leave_out=leave_out, tune=tune
     )
 
 

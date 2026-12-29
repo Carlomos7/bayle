@@ -27,17 +27,19 @@ import re
 import shutil
 import tomllib
 import zipfile
-from collections.abc import Callable
+from collections.abc import Callable, Collection
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import TYPE_CHECKING
 
 from bayle.adapters.archives import extract
 from bayle.adapters.formats import me3_profile
+from bayle.modules import ports
 from bayle.modules.mods import kinds, library, naming, operations
 from bayle.modules.mods import order as mod_order
+from bayle.modules.mods import profile as profile_tools
 from bayle.modules.mods.models import ModError
-from bayle.modules.mods.profile_edit import resolve, roots
+from bayle.modules.mods.profile_edit import read_text, resolve, roots
 from bayle.modules.mods.profile_writer import Plan as WriterPlan
 from bayle.modules.mods.profile_writer import ProfileWriter
 
@@ -55,6 +57,48 @@ def bundled(unpacked: Path) -> list[str]:
     """The .me3 profiles in an unpacked download, as paths from its top (what plan["profiles_inside"] lists)."""
     unpacked = Path(unpacked)
     return sorted((m.relative_to(unpacked).as_posix() for m in unpacked.rglob("*.me3")), key=str.lower)
+
+
+def setups(unpacked: Path, current: Path, game: str) -> list[dict]:
+    """The whole me3 setups in an unpacked download: each .me3 that lists two or more mods the download really holds.
+    [{path (what preview_import takes), name, fits (it is for this game), savefile, settings: [{key, value, now}],
+    mods: [{index, name, kind, enabled, here}]}]. now: the setting in the profile current."""
+    unpacked = Path(unpacked).resolve()
+    now = profile_tools.read_settings(read_text(Path(current)))
+    out = []
+    for name in bundled(unpacked):
+        source = unpacked / name
+        try:
+            text = me3_profile.read_text(source)
+            found, said = me3_profile.entries(text), profile_tools.read_settings(text)
+        except OSError, ValueError:  # an example that does not read is not a setup
+            continue
+        mods = [
+            {
+                "index": n,
+                "name": e["name"],
+                "kind": e["kind"],
+                "enabled": bool(e.get("enabled", True)),
+                "here": bool(e["path"])
+                and _inside(p := (source.parent / e["path"]).resolve(), unpacked)
+                and p.exists(),
+            }
+            for n, e in enumerate(found)
+        ]
+        if sum(m["here"] for m in mods) < 2:
+            continue
+        games = ports.profile_games(source)
+        out.append(
+            {
+                "path": name,
+                "name": source.stem,
+                "fits": not games or game in games,
+                "savefile": said.get("savefile"),
+                "settings": [{"key": k, "value": v, "now": now.get(k)} for k, v in said.items() if k != "savefile"],
+                "mods": mods,
+            }
+        )
+    return out
 
 
 class ZipSource:
@@ -368,12 +412,13 @@ def preview_import(
     archive: ZipSource | None = None,
     choices: dict[str, str] | None = None,
     download: str = "",
+    leave_out: Collection[int] = (),
 ) -> ImportPreview:
     """What importing the bundled profile me3 (its path in the unpacked download) would do: into current, or, with
     new_name, into a new profile of that name beside current. tune(writer): more edits for the same write (a shared
     profile's settings), made before it is planned. archive: unpacked is the skeleton of this zip (ZipSource.skeleton).
     choices: the player's pick per clashing mod (lower-case folder name -> one of CHOICES). download: the download's
-    file name, a version hint when it holds one mod. Raises ModError when it can't be read."""
+    file name, a version hint when it holds one mod. leave_out: the entries (by position) the player unticked. Raises ModError when it can't be read."""
     unpacked, current = Path(unpacked).resolve(), Path(current)
     source = (unpacked / me3).resolve()
     if not _inside(source, unpacked) or not source.is_file():
@@ -382,12 +427,14 @@ def preview_import(
         found = me3_profile.entries(me3_profile.read_text(source))
     except ValueError as e:
         raise ModError(f"{Path(me3).name} could not be read: {e}") from e
+    games = ports.profile_games(source)
+    if games and loc.game.key not in games:
+        raise ModError(f"{Path(me3).name} is a setup for another game. Switch to that game first, then import it.")
     if new_name:
         stem = naming.mod_id(new_name)
         home = loc.me3_profiles_dir()
         if home is not None and library.in_game_root(current, home, loc.game.key):  # a profile of ours: its own folder
             target = library.profiles_root(home, loc.game.key) / stem / f"{stem}.me3"
-            target.parent.mkdir(parents=True, exist_ok=True)
         else:
             target = current.parent / f"{stem}.me3"
         if target.exists():
@@ -403,7 +450,9 @@ def preview_import(
     place: dict[Path, Path] = {}  # a folder (or lone DLL) in the download -> where it goes
     found_rows: list[tuple[dict, Path, Path]] = []  # (the entry, its item in the download, its path there)
     pending: dict[Path, tuple[Clash, Path]] = {}  # an item that clashes with an installed folder -> (clash, root)
-    for e in found:
+    for n, e in enumerate(found):
+        if n in leave_out:
+            continue
         path = (source.parent / e["path"]).resolve() if e["path"] else None
         if path is None or not _inside(path, unpacked) or not path.exists():
             out.skipped.append(f"{e['name']}: {e['path'] or 'no path'} is not in the download, so it is left out")
@@ -600,6 +649,8 @@ def apply_import(
         done += n
         progress(done, total)
 
+    if p.new:
+        p.profile.parent.mkdir(parents=True, exist_ok=True)
     with operations.lock(p.profile):
         operations.recover(p.profile)
         op = operations.start(p.profile, f"import into {p.profile.name}")

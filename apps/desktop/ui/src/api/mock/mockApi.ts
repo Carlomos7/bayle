@@ -245,8 +245,19 @@ export function createMockApi(engine?: MockEngine): BayleApi {
       if (overhaul) return { source: source.path, detectedAs: 'overhaul' as const, name: overhaul.name, version: overhaul.version, setupId: overhaul.id, items: [{ path: overhaul.gameDir, what: `${overhaul.files.length} game files`, include: true, size: '640 MB' }, ...overhaul.dlls.map((d) => ({ path: d.name, what: 'its native', include: true, size: '4 MB' }))], warnings: overhaul.ownInstaller ? [`It comes with its own installer (${overhaul.ownInstaller}). Bayle sets it up instead, so it can be updated and undone.`] : [] };
       return { source: source.path, detectedAs: isDll ? 'native' : 'package', name: name.replace(/[-_.]\d.*$/, ''), version: name.match(/\d+(\.\d+)+/)?.[0],
         items: isDll ? [{ path: name, what: 'the native me3 injects', include: true, size: '2 MB' }] : [{ path: 'regulation.bin', what: "the game's rules", include: true, size: '4 MB' }, { path: 'msg\\engus\\item.msgbnd.dcx', what: 'item text', include: true, size: '1 MB' }, { path: 'README.txt', what: 'readme', include: false, size: '2 KB' }],
-        warnings: [] };
+        warnings: [],
+        ...(/pack/i.test(name) ? { variants: ['mods/BetterBosses', 'mods/NewSpells'], variant: 'mods/BetterBosses', setups: [{ name: 'my-modpack', fits: true, saveFile: 'ER0000.pack', settings: [{ key: 'mem_patch', label: 'Give the game more memory', value: 'off', same: false }], mods: [
+          { index: 0, name: 'BetterBosses', kind: 'package' as const, enabled: true, here: true }, { index: 1, name: 'NewSpells', kind: 'package' as const, enabled: true, here: true },
+          { index: 2, name: 'PhotoMode.dll', kind: 'native' as const, enabled: false, here: true }, { index: 3, name: 'Lost.dll', kind: 'native' as const, enabled: true, here: false },
+        ] }] } : {}) };
     },
+    async previewVariant(preview, variant) { await latency(); return { ...preview, variant, name: variant.split('/').pop()! }; },
+    async planSetupImport(_pid, _preview, o) {
+      await latency();
+      const clash = o.newName === null && !o.leaveOut.includes(0);
+      return { serial: 1, lines: ['3 mods are added with their options'], refusals: [], ready: !clash || !!o.choices.betterbosses, clashes: clash ? [{ key: 'BetterBosses', theirs: '2.1', mine: '2.0', choice: o.choices.betterbosses }] : [] };
+    },
+    async importSetup(pid) { await job('Importing a profile...', 900); return { message: 'Added the setup', profileId: pid }; },
     async install(pid, preview) {
       await job(`Installing ${preview.name}…`, 1100);
       const p = profile(pid); const revert = snapProfile(p);
@@ -651,7 +662,7 @@ export function createMockApi(engine?: MockEngine): BayleApi {
 
     // Alternates between a plain mod and an overhaul so both install paths can be tried in the mock.
     async pickFile(opts) { await latency(); if (opts.title.toLowerCase().includes('save')) return 'C:\\Users\\you\\Downloads\\ER0000_friend.sl2'; picks += 1; return picks % 2 ? 'C:\\Users\\you\\Downloads\\GrandMerchant-1.3.zip' : 'C:\\Users\\you\\Downloads\\NightreignRevive-1.4.zip'; },
-    async pickFolder() { await latency(); return 'D:\\Mods\\NewFolder'; },
+    async pickFolder() { await latency(); return 'D:\\Mods\\MyModpack'; },
     onFileDrop: () => () => {},
     async openPath() { await latency(); },
     async openUrl(url) { window.open(url, '_blank', 'noopener'); },

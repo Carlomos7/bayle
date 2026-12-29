@@ -183,7 +183,7 @@ def test_open_preview_and_import_a_full_export_then_the_resource_is_gone(tmp_pat
         s.run("profile_transfer.preview", dict(resource=opened.resource, profile=str(dst), new_name=""))
     assert e.value.code == "name_needed"
     snap = job_of(s, "profile_transfer.import", dict(resource=opened.resource, expect=pre.serial))
-    assert snap.state == "done" and snap.result == {"name": "imported.me3"}
+    assert snap.state == "done" and snap.result["name"] == "imported.me3"
     assert (dst.parent / "imported.me3").exists()
     assert not unpacked.exists() and res.open_ids() == []  # the backend let go of it
 

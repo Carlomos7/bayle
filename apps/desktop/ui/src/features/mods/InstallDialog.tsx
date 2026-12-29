@@ -6,11 +6,14 @@ import { useDialogs } from '@/state/dialogs';
 import { useAction, useCall, useCurrent, useSetup } from '@/data/hooks';
 import { Dialog } from '@/components/bayle/overlay';
 import { Button } from '@/components/ui/button';
-import { Checkbox } from '@/components/bayle/controls';
+import { Checkbox, Select } from '@/components/bayle/controls';
 import { Tag } from '@/components/bayle/badge';
 import { Advanced } from '@/components/bayle/advanced';
 import { OverhaulSheet } from '@/features/overhaul';
+import { useQueryClient } from '@tanstack/react-query';
+import { qk } from '@/data/queryKeys';
 import { cn, plural } from '@/lib/utils';
+import { SetupImport } from './SetupImport';
 
 type Dll = NonNullable<InstallPreview['dlls']>[number];
 
@@ -65,6 +68,9 @@ export function InstallDialog({ path }: { path?: string }) {
   const [problem, setProblem] = useState<string | null>(null);
   /** The file-by-file sheet, for changing the plan before it runs. */
   const [setupOpen, setSetupOpen] = useState(false);
+  /** Install one mod of a download that holds a whole setup. */
+  const [justOne, setJustOne] = useState(false);
+  const cache = useQueryClient();
 
   const profileId = profile?.id;
   const read = useCallback(async (source: string) => {
@@ -106,6 +112,19 @@ export function InstallDialog({ path }: { path?: string }) {
     else void run((a) => a.install(profile.id, preview));
   };
 
+  const back = () => { setPreview(null); setPicked(null); setProblem(null); setJustOne(false); };
+  const pickVariant = async (variant: string) => {
+    const next = await call((a) => a.previewVariant(preview!, variant));
+    if (!next) return;
+    setPicked(null);
+    setPreview(next);
+    if (next.setupId) cache.removeQueries({ queryKey: qk.setup(next.setupId) }); // it was about the other mod
+  };
+
+  if (preview?.setups && profile && (!justOne || preview.onlySetup)) {
+    return <SetupImport preview={preview} profile={profile} onBack={back} onClose={close} onJustOne={preview.onlySetup ? undefined : () => setJustOne(true)} />;
+  }
+
   if (setupOpen && preview?.setupId && profile) {
     return <OverhaulSheet setupId={preview.setupId} profileId={profile.id} mode="install" open onOpenChange={(o) => { if (!o) close(); }} />;
   }
@@ -115,7 +134,7 @@ export function InstallDialog({ path }: { path?: string }) {
       title={preview ? `Install ${preview.name}${preview.version ? ` ${preview.version}` : ''}` : 'Install mod'}
       description={preview ? `Into ${profile?.name}. Bayle found ${preview.detectedAs === 'native' ? 'a native (a DLL me3 injects)' : preview.detectedAs === 'overhaul' ? 'a recipe for it, so it is built on top of your other mods' : 'a package (game files me3 overlays)'}.` : 'From a .zip, .7z, .rar, a .dll or a folder. Bayle finds the mod inside, even below a wrapper folder. You can also drop it anywhere on Bayle\'s window.'}
       footer={preview
-        ? <><Button variant="ghost" className="mr-auto" onClick={() => { setPreview(null); setPicked(null); setProblem(null); }}>Back</Button><Button variant="ghost" onClick={close}>Cancel</Button>
+        ? <><Button variant="ghost" className="mr-auto" onClick={back}>Back</Button><Button variant="ghost" onClick={close}>Cancel</Button>
           {preview.overhaulRefused
             ? <Button disabled title={preview.overhaulRefused}>Install as overhaul</Button>
             : preview.setupId && <Button onClick={() => setPicked(!merging)}>{merging ? 'Install as normal mod…' : 'Install as overhaul…'}</Button>}
@@ -135,6 +154,15 @@ export function InstallDialog({ path }: { path?: string }) {
       ) : (
         <div className="flex flex-col gap-2">
           <div className="flex items-center gap-2 text-xs text-t3"><Tag tone={known ? 'vio' : 'neutral'}>{known ? 'known overhaul' : preview.detectedAs}</Tag><span className="truncate font-mono">{preview.source}</span></div>
+          {preview.setups && <div className="flex items-center gap-3 text-ui text-t2"><span className="flex-1">This download is a whole me3 setup.</span><Button size="sm" onClick={() => setJustOne(false)}>Import all of it</Button></div>}
+          {preview.variants && (
+            <label className="flex flex-col gap-1.5 text-ui text-t2">
+              This download has {plural(preview.variants.length, 'mod')} in it. Bayle installs one at a time.
+              <Select aria-label="Which mod to install" className="w-full" value={preview.variant} onChange={(e) => void pickVariant(e.target.value)}>
+                {preview.variants.map((v) => <option key={v} value={v}>{v}</option>)}
+              </Select>
+            </label>
+          )}
           {preview.warnings.map((w) => <p key={w} className="m-0 text-xs text-warn">{w}</p>)}
           <p className="m-0 text-body">{merging ? 'Bayle merges it with your other mods and loads it last, so both keep working.' : preview.detectedAs === 'native' ? 'Bayle adds it to the DLLs me3 loads.' : 'Bayle adds it to the load order as a normal mod.'}</p>
           {!known && merging && <p className="m-0 text-ui text-warn">Only do this if the mod's page calls it an overhaul or says to merge it. Your other mods get merged into it, and it loads last.</p>}

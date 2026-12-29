@@ -5498,6 +5498,11 @@ export interface components {
                 [key: string]: string;
             };
             /**
+             * Leave Out
+             * @default []
+             */
+            leave_out: number[];
+            /**
              * New Name
              * @default
              */
@@ -5511,6 +5516,11 @@ export interface components {
             profile: string;
             /** Resource */
             resource: string;
+            /**
+             * Settings
+             * @default []
+             */
+            settings: string[];
             /**
              * Which
              * @default 0

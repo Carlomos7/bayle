@@ -1087,7 +1087,7 @@ class ProfileTransferService:
         are .me3 files inside unpacked and unpacked is inside staging, or this is refused (invalid_params)."""
         root, names = Path(unpacked), list(profiles)
         stage = Path(staging) if staging else None
-        ok = root.is_dir() and all(Path(n).suffix.lower() == ".me3" and _inside(Path(n), root) for n in names)
+        ok = root.is_dir() and all(Path(n).suffix.lower() == ".me3" and _inside(root / n, root) for n in names)
         if stage is not None and not (len(stage.parts) > 2 and _inside(root, stage)):
             ok = False
         if not ok:
@@ -1104,9 +1104,12 @@ class ProfileTransferService:
         new_name: str = "",
         choices: dict[str, str] | None = None,
         which: int = 0,
+        leave_out: Iterable[int] = (),
+        settings: Iterable[str] = (),
     ) -> PreviewFacts:
         """What importing would do, file by file; nothing is written. The preview is kept on the resource for the
-        import. Raises not_found, name_needed, preview_failed."""
+        import. leave_out, settings: for a download's profile, the entries unticked and the author's settings ticked.
+        Raises not_found, name_needed, preview_failed."""
         res = self._resources.get(resource)
         loc, path, name = self._loc(), self._profile(profile), new_name.strip()
         picks = dict(choices or {})
@@ -1127,7 +1130,14 @@ class ProfileTransferService:
                 if not 0 <= which < len(res.names) or res.unpacked is None:
                     raise OperationError("not_found", "That profile is not in the download.", {"which": which})
                 prev = mod_service.preview_profile_import(
-                    res.unpacked, res.names[which], path, loc=loc, new_name=name if new else None, choices=picks
+                    res.unpacked,
+                    res.names[which],
+                    path,
+                    loc=loc,
+                    new_name=name if new else None,
+                    choices=picks,
+                    leave_out=set(leave_out),
+                    settings=set(settings),
                 )
         except OperationError:
             raise
@@ -1168,7 +1178,7 @@ class ProfileTransferService:
 
     def import_(self, resource: str, skip: Iterable[str] = (), *, expect: int | None = None) -> str:
         """Write the ticked cards (or the download's profile) as one undoable operation, as a job; returns its id, its
-        result is {"name"} and the resource is let go when it worked. Progress is the bytes of the zip's mods unpacked.
+        result is {"name", "profile", "new"} and the resource is let go when it worked. Progress is the bytes of the zip's mods unpacked.
         expect: the preview serial the client looked at. Raises not_found, no_preview, stale, busy."""
         res = self._resources.get(resource)
         prev = res.preview
@@ -1193,7 +1203,7 @@ class ProfileTransferService:
                     raise
                 except Exception as e:
                     raise _failed("import_failed", e, resource=resource) from e
-                return {"name": Path(out["profile"]).name}
+                return {"name": Path(out["profile"]).name, "profile": str(out["profile"]), "new": bool(out["new"])}
 
             got = _logged(loc, "Importing a profile...", body)
             self._resources.discard(resource)

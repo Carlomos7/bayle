@@ -225,6 +225,46 @@ export interface InstallPreview {
   /** What Bayle sets up for it by itself, in sentences (load order). */
   notes?: string[];
   warnings: string[];
+  /** Whole me3 setups inside: a profile that lists several of the download's mods. */
+  setups?: IncomingSetup[];
+  /** Why no single mod of it can be installed; only its setups can. */
+  onlySetup?: string;
+  /** The download holds several mods: their folders, and the one this preview is about. */
+  variants?: string[];
+  variant?: string;
+}
+
+/** A me3 profile that came with a download, and the mods it lists. */
+export interface IncomingSetup {
+  name: string;
+  /** false: it is for another game. */
+  fits: boolean;
+  /** here: false when the download does not have its files. */
+  mods: { index: number; name: string; kind: ModKind; enabled: boolean; here: boolean }[];
+  /** same: the current profile has this value already. */
+  settings: { key: string; label: string; value: string; same: boolean }[];
+  /** It plays on a save of its own. Bayle never switches saves by itself. */
+  saveFile?: string;
+}
+export interface SetupImportOptions {
+  /** Which of the preview's setups. */
+  which: number;
+  /** A new profile with this name; null adds to the current one. */
+  newName: string | null;
+  leaveOut: number[];
+  settings: string[];
+  /** Per mod the player has in another version. */
+  choices: Record<string, SetupPick>;
+}
+export type SetupPick = 'incoming' | 'mine' | 'both';
+/** What importing would do. Nothing is written yet. */
+export interface SetupImportPlan {
+  serial: number;
+  lines: string[];
+  refusals: string[];
+  clashes: { key: string; theirs?: string; mine?: string; choice?: SetupPick }[];
+  /** Can be imported as it is. */
+  ready: boolean;
 }
 
 /* ------------------------------------------------------------------ saves */

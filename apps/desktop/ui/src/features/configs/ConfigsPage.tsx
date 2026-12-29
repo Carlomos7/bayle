@@ -121,7 +121,7 @@ export function ConfigsPage() {
   const withSettings = mods.filter((m) => m.main.length).length;
   const list = extra ? [extra] : mod?.main ?? [];
   const total = list.reduce((n, f) => n + (contents.files.get(f.id)?.sections ?? []).reduce((m, s) => m + s.fields.length, 0), 0);
-  const about = [total ? plural(total, 'setting') : '', list.length > 1 ? plural(list.length, 'file') : '', mod?.overhaul ? 'your other mods are merged into it' : ''].filter(Boolean).join(' · ');
+  const about = [total ? plural(total, 'setting') : '', list.length > 1 ? `in ${plural(list.length, 'separate file')}` : '', mod?.overhaul ? 'your other mods are merged into it' : ''].filter(Boolean).join(' · ').replace(' · in ', ' in ');
   const coop = mod?.main.find((f) => f.coop);
   const onHit = (m: ModEntry, h: Hit) => go({ mod: m.id }, rowId(h.fileId, h.section, h.field.key));
 
@@ -170,10 +170,10 @@ export function ConfigsPage() {
                 )}
               </div>
               {mod.off && <p className="mt-0 mb-3 text-ui text-t3">This mod is off in this profile. You can still change its settings.</p>}
-              <div className="flex flex-col gap-8">
-                {list.map((ref) => {
+              <div className="flex flex-col gap-6">
+                {list.map((ref, i) => {
                   const f = contents.files.get(ref.id);
-                  if (f) return <FileSettings key={ref.id} profileId={profile.id} file={f} attached={!!ref.attached} titled={list.length > 1} onDraft={onDraft} />;
+                  if (f) return <FileSettings key={ref.id} profileId={profile.id} file={f} attached={!!ref.attached} place={list.length > 1 ? `File ${i + 1} of ${list.length}` : undefined} onDraft={onDraft} />;
                   const why = contents.errors.get(ref.id);
                   return <p key={ref.id} className="m-0 text-ui text-t3">{why ? `${ref.name} can't be opened: ${why}` : 'Opening…'}</p>;
                 })}

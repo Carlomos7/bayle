@@ -5096,6 +5096,14 @@
             "title": "Choices",
             "type": "object"
           },
+          "leave_out": {
+            "default": [],
+            "items": {
+              "type": "integer"
+            },
+            "title": "Leave Out",
+            "type": "array"
+          },
           "new_name": {
             "default": "",
             "title": "New Name",
@@ -5113,6 +5121,14 @@
           "resource": {
             "title": "Resource",
             "type": "string"
+          },
+          "settings": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "title": "Settings",
+            "type": "array"
           },
           "which": {
             "default": 0,

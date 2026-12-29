@@ -68,6 +68,8 @@ class PreviewImportParams(ResourceRef):
     new_name: str = ""
     choices: dict[str, str] = {}
     which: int = 0  # a download with several profiles: which one
+    leave_out: list[int] = []  # its entries (by position) the player unticked
+    settings: list[str] = []  # the author's profile settings they ticked
 
 
 class PreviewView(Result):
@@ -137,7 +139,14 @@ def open_bundled(s: Transfer, p: OpenBundled) -> OpenedResource:
 @router.post("/preview", name="profile_transfer_preview")
 def preview(s: Transfer, p: PreviewImportParams) -> PreviewView:
     got = s.preview(
-        p.resource, p.profile, new_profile=p.new_profile, new_name=p.new_name, choices=p.choices, which=p.which
+        p.resource,
+        p.profile,
+        new_profile=p.new_profile,
+        new_name=p.new_name,
+        choices=p.choices,
+        which=p.which,
+        leave_out=p.leave_out,
+        settings=p.settings,
     )
     return PreviewView.model_validate(asdict(got))
 

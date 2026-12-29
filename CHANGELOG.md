@@ -5,6 +5,26 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [6.4.2](https://github.com/Carlomos7/bayle/releases/tag/v6.4.2) (unreleased)
+
+The release notes are `apps/desktop/release-notes/6.4.2.md`.
+
+### Added
+
+- Installs: a download or folder holding a whole me3 setup can be imported into a new profile or the current one, with
+  its order and options, a choice per mod, and one undo.
+- Installs: a download with several mods asks which one to install.
+
+### Changed
+
+- Mod Configs: every settings file has its own box with its name as the heading.
+- The launch options are named Modded, Modded Offline and Vanilla.
+
+### Fixed
+
+- Two mods installed from the same download no longer share a folder name.
+- Setups inside a download were refused by the import.
+
 ## [6.4.1](https://github.com/Carlomos7/bayle/releases/tag/v6.4.1) (2026-12-29)
 
 The release notes are `apps/desktop/release-notes/6.4.1.md`. 6.4.0 was tagged but never released; this replaces it.

@@ -9,7 +9,8 @@ import { DropdownMenu, item, sep } from '@/components/bayle/menu';
 import { toast } from '@/state/toasts';
 import { SlotRow } from './SlotRow';
 import { copyHereMenu, copyToMenu } from './menus';
-import { usedSlots, type CharSource, type PendingCopy } from './model';
+import { cn, plural } from '@/lib/utils';
+import { canCopy, usedSlots, type CharSource, type PendingCopy } from './model';
 import type { OpenCharacter } from './CharacterSheet';
 
 export interface LiveSaveCardProps {
@@ -44,7 +45,7 @@ export function LiveSaveCard({ save, launchUses, saves, sources, onPlan, onOpenC
             {launchUses && <Tag tone="accent"><Play className="size-2.5" />Launch uses this</Tag>}
           </div>
           <div className="mt-1 truncate text-xs text-t3" title={save.sourceDetail}>
-            <span className="font-mono text-t2">{save.fileName}</span> · {used} of {total} slot{total === 1 ? '' : 's'} used · {save.source}{save.usedBy.length ? `, used by ${save.usedBy.join(', ')}` : ''}
+            <span className="font-mono text-t2">{save.fileName}</span> · {save.wholeFile ? plural(used, 'profile') : `${used} of ${total} slots used`} · {save.source}{save.usedBy.length ? `, used by ${save.usedBy.join(', ')}` : ''}
           </div>
         </div>
         <div className="flex items-center gap-1.5">
@@ -60,8 +61,9 @@ export function LiveSaveCard({ save, launchUses, saves, sources, onPlan, onOpenC
           ]} trigger={<Button size="sm" variant="ghost" iconOnly aria-label="More for this save" icon={<MoreHorizontal />} />} />
         </div>
       </header>
-      <div className="h-0.5 bg-line" aria-hidden><div className="h-full bg-accent transition-[width]" style={{ width: `${(used / Math.max(1, total)) * 100}%` }} /></div>
-      <div role="list" aria-label="Slots">
+      {!save.wholeFile && <div className="h-0.5 bg-line" aria-hidden><div className="h-full bg-accent transition-[width]" style={{ width: `${(used / Math.max(1, total)) * 100}%` }} /></div>}
+      {save.wholeFile && !used && <div className="border-t border-line px-5 py-6 text-center text-ui text-t3">No profile in this save yet.</div>}
+      <div role="list" aria-label="Slots" className={cn(save.wholeFile && used > 0 && 'border-t border-line')}>
         {save.slots.map((sl) => {
           const ch = sl.character;
           const from = { saveId: save.id, n: sl.n };
@@ -71,7 +73,7 @@ export function LiveSaveCard({ save, launchUses, saves, sources, onPlan, onOpenC
                 onOpen={() => onOpenChar({ slot: sl, where: `${save.label}, slot ${sl.n}` })}
                 menu={ch ? [
                   item('Open', () => onOpenChar({ slot: sl, where: `${save.label}, slot ${sl.n}` }), { icon: <Eye /> }),
-                  copyToMenu(from, ch.name, saves, onPlan),
+                  ...(canCopy(ch) ? [copyToMenu(from, ch.name, saves, onPlan)] : []),
                 ] : []}
                 emptyMenu={copyHereMenu(save, sl.n, sources.filter((s) => !('saveId' in s.ref && s.ref.saveId === save.id && s.ref.n === sl.n)), onPlan)}
               />

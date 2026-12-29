@@ -10,8 +10,14 @@ export interface OpenCharacter { slot: Slot; where: string }
 export function CharacterSheet({ open, onClose }: { open: OpenCharacter | null; onClose: () => void }) {
   const [tab, setTab] = useState('ov');
   const ch = open?.slot.character;
-  const rows: [string, string][] = ch ? [
-    ['Level', String(ch.level)],
+  const count = (n?: number) => n?.toLocaleString() ?? 'unknown';
+  const rows: [string, string][] = ch?.nightreign ? [
+    ['Played', ch.playtime ?? 'unknown'],
+    ['Murk', count(ch.nightreign.murk)],
+    ['Sovereign Sigils', count(ch.nightreign.sigils)],
+    ['Relics', count(ch.nightreign.relics)],
+  ] : ch ? [
+    ['Level', ch.level === undefined ? 'unknown' : String(ch.level)],
     ['Body', ch.body ?? 'unknown'],
     ['Where', ch.location ?? 'unknown'],
     ['Played', ch.playtime ?? 'unknown'],
@@ -25,7 +31,7 @@ export function CharacterSheet({ open, onClose }: { open: OpenCharacter | null; 
           <TriangleAlert className="mt-0.5 size-4 shrink-0 text-warn" />{open.slot.problem} Repair the save to fix it.
         </div>
       )}
-      <Tabs value={tab} onValueChange={setTab} tabs={[
+      <Tabs value={ch?.nightreign ? 'ov' : tab} onValueChange={setTab} tabs={[
         { value: 'ov', label: 'Overview', content: (
           <div className="rounded-lg border border-line2 bg-panel p-4">
             <SectionLabel className="mb-3">As last saved</SectionLabel>
@@ -34,11 +40,11 @@ export function CharacterSheet({ open, onClose }: { open: OpenCharacter | null; 
             </dl>
           </div>
         ) },
-        { value: 'st', label: 'Stats', content: (
+        ...(ch?.nightreign ? [] : [{ value: 'st', label: 'Stats', content: (
           <div className="rounded-lg border border-dashed border-line2 px-4 py-8 text-center text-ui text-t3">
             Attributes and equipment appear here once the save reader exposes them.
           </div>
-        ) },
+        ) }]),
       ]} />
     </Sheet>
   );

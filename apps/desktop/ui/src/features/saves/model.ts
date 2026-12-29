@@ -7,6 +7,9 @@ export const sameSel = (a: Selection | null, b: Selection | null) => !!a && !!b 
 
 export const usedSlots = (slots: Slot[]) => slots.filter((s) => s.character).length;
 
+/** Only Elden Ring characters can be copied on their own; a Nightreign profile moves with its whole file. */
+export const canCopy = (c: Character) => c.level !== undefined;
+
 export const firstEmpty = (s: SaveFile) => s.slots.find((x) => !x.character)?.n;
 
 /** A character that can be copied somewhere, wherever it lives. */
@@ -22,8 +25,8 @@ export const refKey = (r: SlotRef) => ('saveId' in r ? `s:${r.saveId}:${r.n}` : 
 
 export function allSources(saves: SaveFile[], copies: SaveCopy[]): CharSource[] {
   const out: CharSource[] = [];
-  saves.forEach((s) => s.slots.forEach((sl) => { if (sl.character) out.push({ ref: { saveId: s.id, n: sl.n }, character: sl.character, where: `${s.label}, slot ${sl.n}`, group: s.label }); }));
-  copies.filter((c) => !c.missing).forEach((c) => c.slots.forEach((sl) => { if (sl.character) out.push({ ref: { copyId: c.id, n: sl.n }, character: sl.character, where: `${c.name}, slot ${sl.n}`, group: `${c.kind === 'backup' ? 'Backup' : 'Copy'}: ${c.name}` }); }));
+  saves.forEach((s) => s.slots.forEach((sl) => { if (sl.character && canCopy(sl.character)) out.push({ ref: { saveId: s.id, n: sl.n }, character: sl.character, where: `${s.label}, slot ${sl.n}`, group: s.label }); }));
+  copies.filter((c) => !c.missing).forEach((c) => c.slots.forEach((sl) => { if (sl.character && canCopy(sl.character)) out.push({ ref: { copyId: c.id, n: sl.n }, character: sl.character, where: `${c.name}, slot ${sl.n}`, group: `${c.kind === 'backup' ? 'Backup' : 'Copy'}: ${c.name}` }); }));
   return out;
 }
 
@@ -47,6 +50,6 @@ export function planCopy(from: SlotRef, name: string, to: SaveFile, n?: number):
 
 /* ------------------------------------------------------------------ drag and drop payloads */
 
-export interface DragChar { ref: SlotRef; name: string; level: number }
+export interface DragChar { ref: SlotRef; name: string; level?: number }
 
 export type DropTarget = { type: 'list'; sel: Selection } | { type: 'slot'; saveId: string; n: number };

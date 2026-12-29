@@ -52,12 +52,13 @@ type Stamp = ([number, number] | null)[];
 type S = components['schemas'];
 
 /** modules/saves/models.py Character (extra keys allowed). */
-interface EngineCharacter { slot: number; name: string; level: number; body?: string; where?: string; runes?: number; ok?: boolean }
+interface EngineCharacter { slot: number; name: string; level?: number; seconds?: number; murk?: number; sigils?: number; relics?: number; body?: string; where?: string; runes?: number; ok?: boolean }
 interface EngineUnreadable { slot: number; name: string; level: number; error: string }
 /** modules/saves/models.py SaveInfo, the parts used here. */
 interface EngineSaveInfo {
   path: string;
   name: string;
+  game: string;
   kind: string;
   modified: string;
   block: string;
@@ -132,7 +133,12 @@ function slotsOf(chars: EngineCharacter[], unreadable: EngineUnreadable[] = []):
   });
 }
 
-const NIGHTREIGN_SAVE = /^NR0000\./i;
+const isNightreign = (i: EngineSaveInfo) => i.game === 'nightreign';
+
+const profilesOf = (chars: EngineCharacter[]): Slot[] => chars.map((c) => ({
+  n: c.slot,
+  character: { name: c.name, playtime: c.seconds === undefined ? undefined : hours(c.seconds), nightreign: { murk: c.murk, sigils: c.sigils, relics: c.relics } },
+}));
 
 /** What Repair fixes: loading problems, checksums and Nightreign's signed section. Elden Ring's `needs_repair` alone
  *  only matters to save editors (the game loads such a save), so it is no reason to flag one. */
@@ -140,7 +146,7 @@ const repairKeys = (i: EngineSaveInfo): (string | number)[][] => [
   ...i.loading_plan.flatMap((p) => p.issues.map((k) => ['loading', p.slot, k])),
   ...i.checksum_fixes.slots.map((s) => ['checksum', s]),
   ...(i.checksum_fixes.ud10 ? [['checksum', 'ud10']] : []),
-  ...(i.needs_repair && NIGHTREIGN_SAVE.test(i.name) ? [['regulation']] : []),
+  ...(i.needs_repair && isNightreign(i) ? [['regulation']] : []),
 ];
 
 const toSaveFile = (gameId: string, i: EngineSaveInfo): SaveFile => ({
@@ -154,7 +160,7 @@ const toSaveFile = (gameId: string, i: EngineSaveInfo): SaveFile => ({
   source: i.kind,
   sourceDetail: i.error ?? `${i.kind} save, last changed ${when(i.modified)}`,
   usedBy: [],
-  slots: slotsOf(i.characters, i.unreadable),
+  ...(isNightreign(i) ? { slots: profilesOf(i.characters), wholeFile: true } : { slots: slotsOf(i.characters, i.unreadable) }),
 });
 
 /** A Library copy lists its characters in the manifest; library.characters_in numbers slots 1-based. */
@@ -168,7 +174,7 @@ const toLibraryCopy = (gameId: string, folder: string, e: EngineLibraryEntry): S
   when: when(e.added),
   size: bytes(e.size),
   missing: !!e.missing,
-  slots: (e.characters ?? []).map((c): Slot => ({ n: c.slot, character: { name: c.name, level: c.level, playtime: hours(c.seconds) } })),
+  slots: (e.characters ?? []).map((c): Slot => ({ n: c.slot, character: { name: c.name, level: c.level || undefined, playtime: hours(c.seconds) } })),
 });
 
 /* ------------------------------------------------------------------ the adapter */
@@ -226,7 +232,7 @@ export function savesApi(gateway: Gateway): Partial<BayleApi> {
         when: when(b.when),
         size: bytes(b.size),
         pinned: b.keep,
-        slots: sheets[i] ? slotsOf(sheets[i].characters, sheets[i].unreadable).filter((s) => s.character) : [],
+        slots: !sheets[i] ? [] : isNightreign(sheets[i]) ? profilesOf(sheets[i].characters) : slotsOf(sheets[i].characters, sheets[i].unreadable).filter((s) => s.character),
       }));
       return [...library, ...backup];
     },

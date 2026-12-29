@@ -89,7 +89,7 @@ export function SaveLibrary({ saves, copies, launchSaveId, selected, onSelect, q
 
   const liveItem = (s: SaveFile) => (
     <Item key={s.id} sel={{ kind: 'save', id: s.id }} selected={selected} onSelect={onSelect} droppable icon={<Save />} title={s.label}
-      line={<><span className="font-mono">{s.fileName}</span> · {s.source}</>} right={<Usage used={usedSlots(s.slots)} total={s.slots.length} />}
+      line={<><span className="font-mono">{s.fileName}</span> · {s.source}</>} right={s.wholeFile ? <span className="text-t3">{usedSlots(s.slots)}</span> : <Usage used={usedSlots(s.slots)} total={s.slots.length} />}
       warn={s.health === 'repair' ? 'Needs a repair' : undefined} />
   );
   const copyItem = (c: SaveCopy) => (

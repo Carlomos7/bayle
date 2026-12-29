@@ -33,6 +33,25 @@ REGULATION_INDEX = 12
 RSLT = b"RSLT"
 EXPECTED_SECTIONS = 14
 
+# The player profiles, as offsets into a section's payload. Section 10 is the profile menu: an "in use" byte per
+# slot, then one summary per slot. Sections 0-9 are the slots themselves.
+PROFILE_SLOTS = 10
+MENU_INDEX = 10
+MENU_IN_USE = 0x1954
+MENU_STRIDE = 0x290
+NAME_BYTES = 0x22  # 16 UTF-16 characters and a terminator; then level (always 1) and seconds played
+# A slot starts with its item table, whose entries vary in size by kind (the top bits of the handle).
+ITEMS_AT = 0x10
+ITEMS = 5120
+ITEM_SIZE = {0x8: 88, 0x9: 16, 0xC: 80}  # weapon, armor, relic; anything else is a bare handle and id
+RELIC = 0xC
+NAME_AFTER_ITEMS = 0x94
+SIGILS_FROM_NAME = -0x40
+MURK_FROM_NAME = 0x34
+INVENTORY_FROM_NAME = 0x5BC
+INVENTORY = 3065
+INVENTORY_ENTRY = 14
+
 
 class NightreignSaveError(ValueError):
     """The file is not a Nightreign save we can decrypt or rewrite."""
@@ -142,6 +161,56 @@ def inspect(data: bytes, expected_sections: int | None = EXPECTED_SECTIONS) -> d
         "checksum_all_ok": cs_ok,
         "errors": errors,
     }
+
+
+def _name_at(payload: bytes, at: int) -> str:
+    return payload[at : at + NAME_BYTES].decode("utf-16-le", "replace").split("\0")[0]
+
+
+def _slot_facts(payload: bytes, name: str) -> dict:
+    """Murk and sigils held and relics owned. Empty when the slot is not laid out as known (its name is not where the
+    item table ends): a game update may move things, and a wrong number is worse than none."""
+    try:
+        at = ITEMS_AT
+        for _ in range(ITEMS):
+            at += ITEM_SIZE.get(struct.unpack_from("<I", payload, at)[0] >> 28, 8)
+        at += NAME_AFTER_ITEMS
+        if _name_at(payload, at) != name:
+            return {}
+        handles = (
+            struct.unpack_from("<I", payload, at + INVENTORY_FROM_NAME + i * INVENTORY_ENTRY)[0]
+            for i in range(INVENTORY)
+        )
+        return {
+            "murk": struct.unpack_from("<I", payload, at + MURK_FROM_NAME)[0],
+            "sigils": struct.unpack_from("<I", payload, at + SIGILS_FROM_NAME)[0],
+            "relics": sum(h >> 28 == RELIC for h in handles),
+        }
+    except struct.error:
+        return {}
+
+
+def profiles(data: bytes) -> list[dict]:
+    """The player profiles in use: {slot (1-based), name, seconds}, and murk, sigils and relics when the
+    slot reads. Raises NightreignSaveError or ContainerError for a save that does not decrypt."""
+    found = container.check(data, EXPECTED_SECTIONS)
+
+    def payload(i: int) -> bytes:
+        return payload_of(decrypt_entry(data[found[i].offset : found[i].offset + found[i].size])[1])
+
+    menu = payload(MENU_INDEX)
+    first = MENU_IN_USE + PROFILE_SLOTS
+    if len(menu) < first + PROFILE_SLOTS * MENU_STRIDE:
+        return []
+    out = []
+    for i in range(PROFILE_SLOTS):
+        if menu[MENU_IN_USE + i] != 1:
+            continue
+        at = first + i * MENU_STRIDE
+        name = _name_at(menu, at)
+        _level, seconds = struct.unpack_from("<II", menu, at + NAME_BYTES)
+        out.append({"slot": i + 1, "name": name, "seconds": seconds, **_slot_facts(payload(i), name)})
+    return out
 
 
 def rewrite(data: bytes, *, restore_regulation: bytes | None = None) -> bytes:

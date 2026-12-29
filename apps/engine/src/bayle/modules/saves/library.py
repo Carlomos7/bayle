@@ -29,6 +29,7 @@ from bayle.adapters.filesystem import filelock
 from bayle.adapters.filesystem.files import atomic_write, durable_write, read_settled
 from bayle.adapters.saves import container as save_container
 from bayle.adapters.saves import layout as L
+from bayle.adapters.saves import nightreign
 from bayle.modules import ports
 from bayle.modules.games import catalog as games
 from bayle.modules.saves import backups as save_backups
@@ -55,8 +56,8 @@ MAX_SAVE_BYTES = 128 * 1024 * 1024
 
 # ----------------------------------------------------------------------------- reading a save's characters
 def characters(path: Path, game: games.Game | None = None) -> list[dict]:
-    """Active characters as {slot, name, level, seconds} from the profile summary. Empty for saves this launcher
-    cannot read inside (Nightreign encrypts its saves) or that do not parse."""
+    """Active characters as {slot, name, level, seconds} from the profile summary; level is 0 for
+    Nightreign, whose profiles have none. Empty for saves this launcher cannot read inside or that do not parse."""
     game = game or games.for_save(path) or games.ELDEN_RING
     try:
         data = Path(path).read_bytes()
@@ -67,6 +68,12 @@ def characters(path: Path, game: games.Game | None = None) -> list[dict]:
 
 def characters_in(data: bytes, game: games.Game) -> list[dict]:
     """characters() of a save's bytes already read."""
+    if game.save_reader == "nightreign":
+        try:
+            found = nightreign.profiles(data)
+        except nightreign.NightreignSaveError, save_container.ContainerError:
+            return []
+        return [{"slot": p["slot"], "name": p["name"], "level": 0, "seconds": p["seconds"]} for p in found]
     if game.save_reader != "eldenring":
         return []
     try:
@@ -94,7 +101,8 @@ def default_name(path: Path, game: games.Game | None = None, when: datetime.date
         return f"{Path(path).name} · {stamp}"
     top = max(chars, key=lambda c: c["seconds"])
     more = f" +{len(chars) - 1}" if len(chars) > 1 else ""
-    return f"{top['name']} lvl {top['level']}{more} · {stamp}"
+    level = f" lvl {top['level']}" if top["level"] else ""
+    return f"{top['name']}{level}{more} · {stamp}"
 
 
 def clean_name(name: str) -> str:

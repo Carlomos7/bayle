@@ -215,12 +215,15 @@ export type SaveHealth = 'ok' | 'repair';
 
 export interface Character {
   name: string;
-  level: number;
+  /** Missing for a Nightreign profile, which has none. */
+  level?: number;
   location?: string;
   playtime?: string;
   body?: string;
   runesHeld?: number;
   modItems?: string;
+  /** Nightreign: what the profile holds; a number is missing when that part of the save did not read. */
+  nightreign?: { murk?: number; sigils?: number; relics?: number };
 }
 
 export interface Slot {
@@ -246,6 +249,8 @@ export interface SaveFile {
   /** Profiles that launch with this save. */
   usedBy: string[];
   slots: Slot[];
+  /** Nightreign: `slots` lists only the profiles in use, and only the whole file can be copied. */
+  wholeFile?: boolean;
 }
 
 export interface SaveCopy {

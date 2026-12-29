@@ -1,5 +1,6 @@
 """Nightreign save crypto: checksum identity, encrypt round-trip, regulation restore. Never writes a live save."""
 
+import struct
 from pathlib import Path
 
 import pytest
@@ -7,7 +8,7 @@ import pytest
 from bayle.adapters.games import paths as common
 from bayle.adapters.saves import container
 from bayle.adapters.saves import nightreign as nr
-from bayle.modules.saves import nightreign_repair
+from bayle.modules.saves import library, nightreign_repair
 from bayle.modules.saves import service as saves
 from support import er
 
@@ -29,6 +30,45 @@ def _live_nr_save() -> Path | None:
         if p.is_file():
             return p
     return None
+
+
+def _profile_save(name="Wylder", moved=0):
+    """A save with one profile in slot 2: a weapon, a relic and an empty item, then 7,200 s, 500 murk and 3 sigils."""
+    menu = bytearray(nr.MENU_IN_USE + 10 + 10 * nr.MENU_STRIDE)
+    menu[nr.MENU_IN_USE + 1] = 1
+    at, text = nr.MENU_IN_USE + 10 + nr.MENU_STRIDE, name.encode("utf-16-le")
+    menu[at : at + len(text)] = text
+    struct.pack_into("<II", menu, at + nr.NAME_BYTES, 1, 7200)
+    slot = bytearray(0x20000)
+    struct.pack_into("<I", slot, nr.ITEMS_AT, 0x80800001)
+    struct.pack_into("<I", slot, nr.ITEMS_AT + 88, 0xC0800002)
+    at = nr.ITEMS_AT + 88 + 80 + (nr.ITEMS - 2) * 8 + nr.NAME_AFTER_ITEMS + moved
+    slot[at : at + len(text)] = text
+    struct.pack_into("<I", slot, at + nr.MURK_FROM_NAME, 500)
+    struct.pack_into("<I", slot, at + nr.SIGILS_FROM_NAME, 3)
+    struct.pack_into("<I", slot, at + nr.INVENTORY_FROM_NAME + nr.INVENTORY_ENTRY, 0xC0800002)
+    sections = _payloads()
+    sections[1], sections[nr.MENU_INDEX] = bytes(slot), bytes(menu)
+    return nr.pack_save(sections)
+
+
+def test_profiles_are_read_from_the_menu_and_their_slot():
+    assert nr.profiles(_profile_save()) == [
+        {"slot": 2, "name": "Wylder", "seconds": 7200, "murk": 500, "sigils": 3, "relics": 1}
+    ]
+
+
+def test_a_slot_laid_out_differently_gives_no_numbers():
+    assert nr.profiles(_profile_save(moved=8)) == [{"slot": 2, "name": "Wylder", "seconds": 7200}]
+
+
+def test_save_info_and_library_show_nightreign_profiles(tmp_path):
+    save = tmp_path / "NR0000.sl2"
+    save.write_bytes(_profile_save())
+    info = saves.save_info(save, loc=er())
+    assert info["game"] == "nightreign" and info["characters"][0]["relics"] == 1
+    assert library.characters(save) == [{"slot": 2, "name": "Wylder", "level": 0, "seconds": 7200}]
+    assert library.default_name(save).startswith("Wylder · ")
 
 
 def test_encrypt_round_trip_and_checksum_identity():

@@ -1,5 +1,5 @@
 import type {
-  ActionResult, ActivityEntry, ActivityId, AppInfo, AppStatus, BackendEvent, BuildPlan, BuildReport, ClashResolution, ConfigFile, FileFamily, ManifestDifference, OrderSuggestion, PieceHit, SetupManifest, ConfigFileId, ConfigFileRef,
+  ActionResult, ActivityEntry, ActivityId, AppInfo, AppStatus, BackendEvent, BuildPlan, BuildReport, ClashResolution, ConfigFile, ConfigPaste, FileFamily, ManifestDifference, OrderSuggestion, PieceHit, SetupManifest, ConfigFileId, ConfigFileRef,
   ConfigValue, CopyId, FileDrop, Game, GameId, InstallPreview, InstallSource, LaunchMode, Mod, ModFile, ModId, ModKind,
   GameFolder, Leftover, Me3Update, OverhaulSetup, ProfileOptions, Profile, ProfileId, ProfileSummary, SaveCopy, SaveFile, SaveId, SetupId, Settings, SettingsPatch, SlotRef,
 } from './types';
@@ -119,6 +119,12 @@ export interface BayleApi {
   getConfigFile(profileId: ProfileId, id: ConfigFileId): Promise<ConfigFile>;
   /** Save either form values (section.key → value) or the raw text. */
   saveConfigFile(profileId: ProfileId, id: ConfigFileId, change: { values: Record<string, ConfigValue> } | { text: string }): Promise<ActionResult>;
+
+  /** Seamless Co-op's settings as text for a friend, the password included. */
+  shareConfig(profileId: ProfileId, id: ConfigFileId): Promise<string>;
+  /** What a friend's settings would change. Writes nothing. */
+  checkConfigPaste(profileId: ProfileId, id: ConfigFileId, text: string): Promise<ConfigPaste>;
+  pasteConfig(profileId: ProfileId, id: ConfigFileId, text: string, stamp: ConfigPaste['stamp']): Promise<ActionResult>;
 
   /* overhaul setups */
   /** profileId: the profile the sheet is open for (a setup is read from, and written to, one profile). */

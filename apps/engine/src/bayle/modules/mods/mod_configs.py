@@ -27,6 +27,7 @@ from bayle.modules.launch import game_checks
 from bayle.modules.mods import configs, library, profile_edit
 from bayle.modules.mods import service as mod_service
 from bayle.modules.mods.overhaul_install import OverhaulError
+from bayle.modules.mods.overhaul_install import own_folder as overhaul_own_folder
 from bayle.modules.mods.service import overhaul_setup_of, profile_entries
 from bayle.work.jobs import JobManager
 from bayle.work.runner import run_job_result, run_logged
@@ -40,6 +41,14 @@ README = "readme"  # a mod's README: shown as formatted text, Edit as text opens
 OVERHAUL = (
     "overhaul"  # the node of the profile's overhaul setup; its first file is the setup itself (how == "overhaul")
 )
+
+
+def _text_of(path: Path) -> str | None:
+    """A copy's text, None when there is none (or it is not a text file)."""
+    try:
+        return configs.read(path)["text"]
+    except OSError, configs.ConfigError:
+        return None
 
 
 def stamp(path: Path) -> tuple[int, int] | None:
@@ -88,6 +97,7 @@ class ModNode:
     target: Path | None
     files: tuple[ConfigFile, ...] = ()
     setup: dict | None = None  # overhaul only: modules.mods.service.overhaul_setup_of
+    part_of: str = ""  # OVERHAUL: this DLL or package belongs to the profile's overhaul, which lists its settings
 
 
 def _kind(path: Path, seamless_ini: str | None) -> str:
@@ -119,6 +129,7 @@ def tree(profile, *, loc: Locations, settings: LauncherSettings) -> list[ModNode
             ModNode(SEAMLESS, game.coop_dll, SEAMLESS, bool(entry and entry["enabled"]), ini is not None, None, files)
         )
     node = _overhaul_node(prof, loc)
+    inside = _overhaul_folders(prof, node) if node is not None else []
     if node is not None:
         out.append(node)
     for e in entries:
@@ -143,8 +154,24 @@ def tree(profile, *, loc: Locations, settings: LauncherSettings) -> list[ModNode
             )
             for f in found
         )
-        out.append(ModNode(f"{e['kind']}:{where}", e["name"], e["kind"], bool(e["enabled"]), True, where, files))
+        part = OVERHAUL if any(_within(where, folder) for folder in inside) else ""
+        out.append(
+            ModNode(f"{e['kind']}:{where}", e["name"], e["kind"], bool(e["enabled"]), True, where, files, part_of=part)
+        )
     return out
+
+
+def _within(path: Path, folder: Path) -> bool:
+    return Path(configs.key_for(path)).is_relative_to(configs.key_for(folder))
+
+
+def _overhaul_folders(profile: Path, node: ModNode) -> list[Path]:
+    """Where the overhaul's own DLLs and packages are: the folder it is built in, and its copy in the profile."""
+    setup = node.setup or {}
+    folders = [setup["folder"]] if setup.get("folder") else []
+    if setup["config"].recognise and setup["config"].recognise.folder:
+        folders.append(overhaul_own_folder(profile, setup["config"]))
+    return [Path(f) for f in folders]
 
 
 def _overhaul_node(profile: Path, loc: Locations) -> ModNode | None:
@@ -162,8 +189,11 @@ def _overhaul_node(profile: Path, loc: Locations) -> ModNode | None:
     lib = library.ProfileFolder.of(profile)
     kept = [s.to for b in config.builds for s in b.steps if s.do == "config"]
     for name in dict.fromkeys(kept):
-        f = lib.overhaul(config.id) / name
-        if f.is_file():
+        places = [lib.overhaul(config.id) / name]
+        if config.recognise and config.recognise.folder:
+            places.insert(0, overhaul_own_folder(profile, config) / name)  # the ones the game reads
+        f = next((p for p in places if p.is_file()), None)
+        if f is not None:
             files.append(ConfigFile(f, "found", True, _kind(f, loc.game.coop_ini)))
     return ModNode(OVERHAUL, config.label, OVERHAUL, True, True, None, tuple(files), setup)
 
@@ -627,6 +657,9 @@ class FileFacts:
     seamless: Seamless | None = None
     fingerprint: game_checks.Fingerprint | None = None
     regulation: str = ""
+    original: str | None = None  # see _original
+    original_from: str = ""
+    previous: str | None = None  # the .bak the last save left
 
 
 @dataclass(frozen=True)
@@ -769,7 +802,7 @@ class ModConfigsService:
     ) -> FileFacts:
         """A listed file as text (the client builds the form from it: parse_doc). seamless: also the Seamless Co-op
         panel and the regulation fingerprint. Raises not_found, unreadable (too big, not text, gone)."""
-        _node, f = self._listed(profile, path, settings)
+        node, f = self._listed(profile, path, settings)
         before = stamp(f.path)
         try:
             opened = open_file(f.path, form=False)
@@ -780,7 +813,25 @@ class ModConfigsService:
         if panel is not None:
             loc = self._loc()
             fp, regulation = game_checks.regulation_fingerprint(Path(profile), loc), loc.game.regulation
-        return FileFacts(opened, before, panel, fp, regulation)
+        original, original_from = self._original(Path(profile), node, f.path)
+        previous = _text_of(f.path.with_name(f.path.name + ".bak"))
+        return FileFacts(opened, before, panel, fp, regulation, original, original_from, previous)
+
+    def _original(self, profile: Path, node: ModNode, path: Path) -> tuple[str | None, str]:
+        """(text, where it is from: download | first_save): the settings as the mod came, else as they were before
+        the first save here. (None, "") when neither is known."""
+        setup = node.setup
+        if setup and setup.get("folder"):
+            for step in (s for b in setup["config"].builds for s in b.steps if s.do == "config"):
+                if _same(overhaul_own_folder(profile, setup["config"]) / step.to, path):
+                    text = _text_of(Path(setup["folder"]) / step.from_)
+                    if text is not None:
+                        return text, "download"
+        for how in configs.ORIGINALS:
+            text = _text_of(configs.original_of(profile, path, how))
+            if text is not None:
+                return text, how
+        return None, ""
 
     def stamp(
         self, profile: str | Path, path: str | Path, settings: LauncherSettings | None = None
@@ -813,6 +864,7 @@ class ModConfigsService:
             raise OperationError("unreadable", str(e), {"name": name}) from e
         if opened.sha != expect:
             raise OperationError("stale", f"{name} changed on disk since it was read.", {"name": name})
+        configs.keep_first(Path(profile), f.path)
         try:
             if kind == "seamless":
                 values = {k: v for _s, k, v in edits}

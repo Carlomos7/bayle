@@ -541,7 +541,7 @@ export function createMockApi(engine?: MockEngine): BayleApi {
     async listConfigFiles(pid) {
       await latency(); const p = profile(pid); const out: ConfigFileRef[] = [];
       p.mods.forEach((m) => {
-        m.configs.forEach((n) => { const owner = p.mods.find((x) => x.id === m.partOfModId); out.push({ id: seed.configIdByName[n] ?? `gen:${m.id}:${n}`, modId: m.id, modName: owner?.name ?? m.name, name: n, groupId: owner?.id, viaFile: m.kind === 'native' ? m.file : undefined }); });
+        m.configs.forEach((n) => { const owner = p.mods.find((x) => x.id === m.partOfModId); out.push({ id: seed.configIdByName[n] ?? `gen:${m.id}:${n}`, modId: m.id, modName: owner?.name ?? m.name, name: n, groupId: owner?.id, viaFile: m.kind === 'native' ? m.file : undefined, extra: !db.configs[seed.configIdByName[n] ?? '']?.sections, coop: n === 'ersc_settings.ini', attached: true }); });
         if (m.setupId && db.setups[m.setupId]) out.push({ id: `setup:${m.setupId}`, modId: m.id, modName: m.name, name: 'Overhaul setup', isSetup: true });
       });
       return out;
@@ -552,6 +552,12 @@ export function createMockApi(engine?: MockEngine): BayleApi {
       const gen: ConfigFile = { id: cid, modId: modId ?? '', modName: m?.name ?? '', name: name ?? cid, path: `${m?.folder ?? ''}/${name}`, format: 'text', text: `; ${name}\n; Bayle shows files it doesn't know as text.\n` };
       db.configs[cid] = gen; return clone(gen);
     },
+    async shareConfig(_pid, cid) { await latency(); return db.configs[cid]?.text ?? ''; },
+    async checkConfigPaste(_pid, _cid, text) {
+      await latency(); if (!text.includes('=')) throw new Error("That isn't Seamless Co-op settings.");
+      return { changes: [{ label: 'Invaders', mine: '1', theirs: '0' }], unknown: [], stamp: null };
+    },
+    async pasteConfig(pid) { await latency(); return record({ kind: 'profile', gameId: profile(pid).gameId, title: "Used a friend's settings", scope: 'configs' }); },
     async saveConfigFile(pid, cid, change) {
       await latency(); const f = db.configs[cid]; if (!f) throw new Error('That file is gone.'); const before = clone(f);
       if ('text' in change) f.text = change.text;

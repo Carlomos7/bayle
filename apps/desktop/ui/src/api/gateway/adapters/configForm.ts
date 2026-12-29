@@ -5,6 +5,7 @@
  * adds on the writing side is `valueText`, which words a form value the way the file already spells it.
  */
 import type { ConfigField, ConfigSection, ConfigValue } from '../../types';
+import { plainName, sectionName } from './configWords';
 
 /** Where a form field lives in the file, kept so a saved `section.key` can be sent back as (section, key). */
 export interface FieldSpot { section: string; key: string; type: ConfigField['type']; raw: string }
@@ -20,13 +21,19 @@ export const langOf = (name: string): FormLang | undefined => {
 
 const YES = ['1', 'true', 'on', 'yes'];
 const PAIRS = [['1', '0'], ['true', 'false'], ['on', 'off'], ['yes', 'no']];
+/** Numbers that are switches: the comment says what 0 does and lists nothing past 1, or the name can only be on or off. */
+const ZERO_IS_OFF = /\b0\b[^.;,]{0,40}\b(off|disables?|false|no)\b/i;
+const MORE_THAN_TWO = /(?<![\d.])([2-9]|\d{2,})\s*=|\d\s*(-|to|\.\.)\s*\d/;
+const SWITCH_NAME = /(^|_)(enabled?|disabled?)$|Enabled?$|^(use|allow|show|hide|skip|enable|disable)([A-Z_]|$)|During|(Sprint|Protection|Consumables)$|^(HUD|Cooldowns)$/;
+/** "guidance mode: minimal | hints | full" */
+const WORD_CHOICES = /(?:^|[:(]\s*|\s)([\w.-]+(?:\s*\|\s*[\w.-]+)+)/;
 const SECTION = /^[ \t]*\[([^[\]]+)\][ \t]*(?:[;#].*)?$/;
 const INI_LINE = /^([ \t]*)([A-Za-z0-9_][A-Za-z0-9_ .-]*?)([ \t]*[=:][ \t]*)(.*?)[ \t]*$/;
 const DEFAULT = /\bdefault(?:\s+is|\s*[:=])\s*([^\s,;)]+)/i;
 
 export const fieldKey = (section: string, key: string) => `${section}.${key}`;
 
-interface Raw { section: string; key: string; value: string; desc: string; kind: string; choices?: [number, string][]; def?: string; readonly: boolean }
+interface Raw { section: string; key: string; value: string; desc: string; kind: string; choices?: [number | string, string][]; def?: string; readonly: boolean }
 
 function defaultOf(desc: string): string | undefined {
   const m = DEFAULT.exec(desc);
@@ -34,12 +41,16 @@ function defaultOf(desc: string): string | undefined {
 }
 
 /** (kind, choices) from an INI comment: bool | choice | int | text | password. */
-function iniKind(key: string, value: string, desc: string): { kind: string; choices?: [number, string][] } {
+function iniKind(key: string, value: string, desc: string): { kind: string; choices?: [number | string, string][] } {
   const d = desc.replaceAll(' ', '').toUpperCase();
   if (key.toLowerCase() === 'cooppassword') return { kind: 'password' };
   if (d.includes('0=FALSE') && d.includes('1=TRUE')) return { kind: 'bool' };
   const choices = desc.includes('|') ? [...desc.matchAll(/(\d+)\s*=\s*([^|]+?)\s*(?=\||$)/g)].map((m): [number, string] => [Number(m[1]), m[2]!.trim().replace(/\.+$/, '')]) : [];
   if (choices.length >= 2) return { kind: 'choice', choices };
+  if (/^(true|false|on|off|yes|no)$/i.test(value.trim())) return { kind: 'bool' };
+  if (/^[01]$/.test(value.trim()) && !MORE_THAN_TWO.test(desc) && (ZERO_IS_OFF.test(desc) || SWITCH_NAME.test(key))) return { kind: 'bool' };
+  const words = WORD_CHOICES.exec(desc)?.[1]?.split('|').map((w) => w.trim()) ?? [];
+  if (words.includes(value.trim())) return { kind: 'choice', choices: words.map((w): [string, string] => [w, plainName(w)]) };
   const nums = [...desc.matchAll(/(-?\d+)\s*=/g)];
   if (desc.toUpperCase().includes('MAX') && nums.length >= 2) return { kind: 'int' };
   return /^\d+$/.test(value.trim().replace(/^-+/, '')) ? { kind: 'int' } : { kind: 'text' };
@@ -110,7 +121,7 @@ function parseToml(text: string): Raw[] {
     if (closer) { if (stripped.includes(closer)) closer = ''; continue; }
     if (!stripped) { pending = []; continue; }
     if (stripped.startsWith('#')) { pending.push(stripped.replace(/^#+/, '').trim()); continue; }
-    const desc = pending.join(' ');
+    const above = pending.join(' ');
     pending = [];
     const head = /^\[\[\s*([^\]]+?)\s*\]\]/.exec(stripped);
     if (head) { aot = { name: head[1]!, n: aot.name === head[1] ? aot.n + 1 : 1 }; section = `[[${aot.name}]] #${aot.n}`; continue; }
@@ -127,6 +138,9 @@ function parseToml(text: string): Raw[] {
     const rest = m[2]!.trim();
     const v = tomlValue(rest);
     if (!v) continue;
+    // A note after the value (Attack = true  # normal attacks) explains the setting too.
+    const beside = v.readonly ? undefined : /^(?:"(?:[^"\\]|\\.)*"|'[^']*'|[^"'#]*)\s*#\s*(.+)$/.exec(rest)?.[1];
+    const desc = [above, beside].filter(Boolean).join(' ');
     const start = rest.slice(0, 3);
     if ((start === '"""' || start === "'''") && !rest.slice(3).includes(start)) closer = start;
     else if (rest.startsWith('[') && !rest.includes(']')) closer = ']';
@@ -164,7 +178,7 @@ export function parseForm(lang: FormLang, text: string): ParsedForm | null {
   const spots = new Map<string, FieldSpot>();
   for (const r of lang === 'toml' ? parseToml(text) : parseIni(text)) {
     const { value, type } = typed(r);
-    const field: ConfigField = { key: r.key, type, value };
+    const field: ConfigField = { key: r.key, label: plainName(r.key), type, value };
     if (r.desc) field.help = r.desc;
     const def = defaultValue(r, type);
     if (def !== undefined) field.default = def;
@@ -173,11 +187,19 @@ export function parseForm(lang: FormLang, text: string): ParsedForm | null {
       if (!field.options.some((o) => o.value === value)) field.options.push({ value: String(value), label: String(value) }); // a value the comment doesn't list stays choosable
     }
     let s = sections.get(r.section);
-    if (!s) { s = { name: r.section, fields: [] }; sections.set(r.section, s); }
+    if (!s) { s = { name: r.section, label: sectionName(r.section), fields: [] }; sections.set(r.section, s); }
     s.fields.push(field);
     spots.set(fieldKey(r.section, r.key), { section: r.section, key: r.key, type, raw: r.value });
   }
   return sections.size ? { sections: [...sections.values()], spots } : null;
+}
+
+/** The value a field would have with this text (the original file's, or the previous version's). */
+export function asValue(type: ConfigField['type'], raw: string): ConfigValue {
+  if (type === 'bool') return YES.includes(raw.trim().toLowerCase());
+  if (type !== 'int' && type !== 'float') return type === 'enum' ? raw.trim() : raw;
+  const n = Number(raw.replaceAll('_', ''));
+  return Number.isFinite(n) ? n : raw;
 }
 
 /** A form value as the text to write: a switch keeps the file's own spelling (1/0, true/false, on/off, yes/no, in its case). */

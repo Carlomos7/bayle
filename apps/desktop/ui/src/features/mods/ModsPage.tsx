@@ -114,7 +114,7 @@ function ModsView({ game, loaded }: { game: NonNullable<ReturnType<typeof useCur
     openConfig: (m, fileName) => {
       const ref = configFiles.data?.find((r) => r.modId === m.id && r.name === fileName);
       setPanel(null);
-      go.openConfig(ref?.id ?? fileName);
+      go.openConfig(fileName ? ref?.id ?? fileName : `mod:${m.id}`);
     },
     attach: (id) => setAttachId(id),
   }), [profile, others, run, call, show, reorder, configFiles.data, go]);

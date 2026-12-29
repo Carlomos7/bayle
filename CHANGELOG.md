@@ -5,6 +5,31 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [6.3.0](https://github.com/Carlomos7/bayle/releases/tag/v6.3.0) (2026-12-29)
+
+The release notes are `apps/desktop/release-notes/6.3.0.md`.
+
+### Added
+
+- Mod Configs: one entry per mod with all its settings on one page, readable names, on/off switches, and a search that
+  finds settings in every mod. An overhaul's DLLs and packages are listed under it, with the settings its recipe keeps.
+- Mod Configs: reset to the mod's own settings (kept from the download, else from before the first save), and undo the
+  last save. Both fill in the form; nothing is written until Save.
+- Mod Configs: a warning when two mods that are on use the same key or controller buttons.
+- Seamless Co-op: plain names, difficulty presets, a language list, and sharing the settings with a friend.
+- Mods: a settings button on each mod that has settings.
+- Nightreign saves show each profile's play time, murk, sigils and relics.
+
+### Changed
+
+- Readmes, internal files and recipes are under Other files instead of among the settings.
+- A settings file changed outside Bayle is read again when the window gets the focus; unsaved edits are kept.
+
+### Fixed
+
+- Nightreign Movement's Revive settings were not listed.
+- Nightreign saves no longer offer what only Elden Ring's characters have.
+
 ## [6.2.1](https://github.com/Carlomos7/bayle/releases/tag/v6.2.1) (2026-12-29)
 
 The release notes are `apps/desktop/release-notes/6.2.1.md`.

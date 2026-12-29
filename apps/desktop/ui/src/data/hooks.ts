@@ -1,6 +1,6 @@
 import { useCallback, useMemo, useState } from 'react';
-import { useQuery, useQueryClient } from '@tanstack/react-query';
-import type { ActionResult, BayleApi, Game, Profile } from '@/api';
+import { useQueries, useQuery, useQueryClient, type UseQueryResult } from '@tanstack/react-query';
+import type { ActionResult, BayleApi, ConfigFile, Game, Profile } from '@/api';
 import { useApi } from './ApiProvider';
 import { qk } from './queryKeys';
 import { toast } from '@/state/toasts';
@@ -20,7 +20,18 @@ export const useAttachable = (profileId: string | undefined, modId: string | und
 export const useSaves = (gameId: string) => { const api = useApi(); return useQuery({ queryKey: qk.saves(gameId), queryFn: () => api.listSaves(gameId) }); };
 export const useCopies = (gameId: string) => { const api = useApi(); return useQuery({ queryKey: qk.copies(gameId), queryFn: () => api.listCopies(gameId) }); };
 export const useConfigFiles = (profileId: string | undefined) => { const api = useApi(); return useQuery({ queryKey: qk.configFiles(profileId ?? ''), queryFn: () => api.listConfigFiles(profileId!), enabled: !!profileId }); };
-export const useConfigFile = (profileId: string | undefined, id: string | undefined) => { const api = useApi(); return useQuery({ queryKey: qk.configFile(profileId ?? '', id ?? ''), queryFn: () => api.getConfigFile(profileId!, id!), enabled: !!profileId && !!id }); };
+/** Several settings files at once, read again when the window gets the focus back (a mod or an editor may have changed one). */
+export const useConfigContents = (profileId: string | undefined, ids: string[]) => {
+  const api = useApi();
+  const combine = useCallback((rows: UseQueryResult<ConfigFile>[]) => ({
+    files: new Map(rows.flatMap((r) => (r.data ? [[r.data.id, r.data] as const] : []))),
+    errors: new Map(rows.flatMap((r, i) => (r.error ? [[ids[i]!, r.error.message] as const] : []))),
+  }), [ids]);
+  return useQueries({
+    queries: ids.map((id) => ({ queryKey: qk.configFile(profileId ?? '', id), queryFn: () => api.getConfigFile(profileId!, id), enabled: !!profileId, refetchOnWindowFocus: 'always' as const })),
+    combine,
+  });
+};
 export const useBuild = (profileId: string | undefined) => { const api = useApi(); return useQuery({ queryKey: qk.build(profileId ?? ''), queryFn: () => api.getBuild(profileId!), enabled: !!profileId }); };
 export const useBuildPlan = (profileId: string | undefined) => { const api = useApi(); return useQuery({ queryKey: qk.buildPlan(profileId ?? ''), queryFn: () => api.previewBuild(profileId!), enabled: !!profileId }); };
 export const usePieceSearch = (profileId: string | undefined, query: string) => { const api = useApi(); return useQuery({ queryKey: [...qk.build(profileId ?? ''), 'search', query], queryFn: () => api.searchPieces(profileId!, query), enabled: !!profileId && query.trim().length > 0, placeholderData: (prev) => prev }); };

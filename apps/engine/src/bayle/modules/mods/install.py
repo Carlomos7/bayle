@@ -15,7 +15,7 @@ from pathlib import Path
 from bayle.adapters.archives.extract import ARCHIVE_EXTENSIONS, stage
 from bayle.adapters.overhauls.basic import INSTALLER_SUFFIXES
 from bayle.modules.games import catalog as games
-from bayle.modules.mods import naming, operations, overhaul_install
+from bayle.modules.mods import configs, naming, operations, overhaul_install
 from bayle.modules.mods import profile as profile_tools
 from bayle.modules.mods.checks import (
     ACCEPTABLE_FOLDERS,
@@ -588,6 +588,7 @@ def _prepare(profile: Path, plan: dict, dest: Path, in_place: bool, update: bool
     if not in_place:
         staged = dest.with_name(f".{dest.name}.staging-{op.id}")
         _copy_into(plan, staged)
+        configs.keep_installed(profile, dest, staged)
         if update:
             kept = operations.keep_user_edits(profile, dest, staged)
         op.replace_folder(dest, staged)

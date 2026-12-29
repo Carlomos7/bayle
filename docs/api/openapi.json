@@ -870,9 +870,36 @@
               }
             ]
           },
+          "original": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Original"
+          },
+          "original_from": {
+            "default": "",
+            "title": "Original From",
+            "type": "string"
+          },
           "path": {
             "title": "Path",
             "type": "string"
+          },
+          "previous": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Previous"
           },
           "regulation": {
             "default": "",
@@ -3395,6 +3422,11 @@
           },
           "name": {
             "title": "Name",
+            "type": "string"
+          },
+          "part_of": {
+            "default": "",
+            "title": "Part Of",
             "type": "string"
           },
           "setup": {

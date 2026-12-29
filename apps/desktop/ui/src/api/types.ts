@@ -311,16 +311,21 @@ export type ConfigValue = string | number | boolean;
 
 export interface ConfigField {
   key: string;
+  /** The key in readable words. */
+  label?: string;
   help?: string;
   type: 'bool' | 'int' | 'float' | 'string' | 'secret' | 'enum' | 'readonly';
   value: ConfigValue;
   default?: ConfigValue;
+  /** The default is only what the file said before the first save in Bayle, not what the mod came with. */
+  defaultIsFirst?: boolean;
   options?: { value: string; label: string }[];
   unit?: string;
 }
 
 export interface ConfigSection {
   name: string;
+  label?: string;
   note?: string;
   fields: ConfigField[];
 }
@@ -335,6 +340,21 @@ export interface ConfigFileRef {
   /** Set when the file belongs to a mod's DLL: listed under the mod (groupId), marked with the DLL's file name. */
   groupId?: ModId;
   viaFile?: string;
+  /** Not a player's settings: a readme, a mod's internal file. Kept out of the mod's settings, listed under More. */
+  extra?: boolean;
+  /** Attached by the player (it can be detached). */
+  attached?: boolean;
+  /** The profile has this mod switched off. */
+  off?: boolean;
+  /** Seamless Co-op's settings: can be shared with a friend. */
+  coop?: boolean;
+}
+
+export interface ConfigPaste {
+  changes: { label: string; mine: string; theirs: string }[];
+  /** Settings the friend has that this version of the mod doesn't. */
+  unknown: string[];
+  stamp: [number, number] | null;
 }
 
 export interface ConfigFile extends ConfigFileRef {
@@ -344,6 +364,12 @@ export interface ConfigFile extends ConfigFileRef {
   sections?: ConfigSection[];
   /** The raw file, always present, for Edit as text. */
   text: string;
+  /** Before the last save: the whole text, and the form's values (section.key). */
+  previous?: { text: string; values: Record<string, ConfigValue> };
+  /** The whole text the mod came with (or that was there before the first save in Bayle). */
+  original?: string;
+  /** Difficulty presets: what each sets (section.key). */
+  presets?: { name: string; values: Record<string, ConfigValue> }[];
 }
 
 /* ------------------------------------------------------------------ overhaul setups */

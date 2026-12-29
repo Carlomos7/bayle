@@ -52,6 +52,9 @@ class ConfigFileRead(Result):
     seamless: svc.Seamless | None = None
     fingerprint: game_checks.Fingerprint | None = None  # Seamless only: the parameters the game will use
     regulation: str = ""  # the file the fingerprint is of
+    original: str | None = None  # the text the mod came with, when a copy was kept
+    original_from: str = ""  # download | first_save (as it was before the first save here)
+    previous: str | None = None  # the text before the last save
 
 
 class ConfigStamp(Result):
@@ -198,6 +201,9 @@ def open_file(s: Configs, p: OpenFileParams) -> ConfigFileRead:
         seamless=got.seamless,
         fingerprint=got.fingerprint,
         regulation=got.regulation,
+        original=got.original,
+        original_from=got.original_from,
+        previous=got.previous,
     )
 
 

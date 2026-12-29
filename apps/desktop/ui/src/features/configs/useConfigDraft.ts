@@ -27,6 +27,8 @@ export interface ConfigDraft {
   /** Every edited value passes its field's rules. */
   valid: boolean;
   discard: () => void;
+  /** Every edit is what this version of the file already says (it is the save coming back). */
+  matches: (latest: ConfigFile) => boolean;
   /** What to send to saveConfigFile. Text wins when it was edited. Null when nothing changed or a value is invalid. */
   change: () => { values: Record<string, ConfigValue> } | { text: string } | null;
 }
@@ -89,6 +91,11 @@ export function useConfigDraft(file: ConfigFile | undefined): ConfigDraft {
     count: editedNames.length + (textEdited ? 1 : 0),
     valid,
     discard: () => form.reset(defaults),
+    matches: (latest) => {
+      if (textEdited) return current.text === latest.text;
+      const now = new Map((latest.sections ?? []).flatMap((s) => s.fields.map((f) => [fieldKey(s.name, f.key), String(f.value)] as const)));
+      return [...names].every(([key, n]) => !edited(n) || now.get(key) === String(current.f?.[n]));
+    },
     change: () => {
       if (textEdited) return { text: form.getValues('text') };
       // Only edited fields are sent, so only they are parsed (numbers leave as numbers).

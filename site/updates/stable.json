@@ -1,11 +1,11 @@
 {
-  "version": "6.4.1",
-  "notes": "Bayle 6.4.1: installs load the right DLLs and show their plan, with every choice yours to change. Your existing me3 setup is picked up, Play says whether anti-cheat is on, mods can have notes, and ReShade, ERSS and GPC-Upscaler can be turned on and off. Full notes: https://github.com/Carlomos7/bayle/releases/tag/v6.4.1",
-  "pub_date": "2026-12-29T21:06:22Z",
+  "version": "6.4.2",
+  "notes": "Bayle 6.4.2: drop in a whole me3 setup and Bayle imports all of it, pick which mod to install from a pack, clearer settings files on Mod Configs, DLL mods show the name you give them, and the Bayle theme is the default. Full notes: https://github.com/Carlomos7/bayle/releases/tag/v6.4.2",
+  "pub_date": "2026-12-29T23:08:54Z",
   "platforms": {
     "windows-x86_64": {
-      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVRdzVsaGdhSTRaTjdhd2RZemF2MmEzNHdFOFNKN2RVS2JxRFk3QnVZZzI1dXFmWnhsQUszVERZRWd5ZnAyMkJCZXNzQ3lDeHZvSEwzVFJqRUFvSGpqWjVkMGY0L0FPcXdNPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk4NTc4MjIxCWZpbGU6QmF5bGVfNi40LjFfeDY0LXNldHVwLmV4ZQl2ZXJzaW9uOjYuNC4xCnpwSm80TVpHR1d0RWxVMk9wdFVTb0RnQ2x2bFJuOCtFcHBNZjB4UW1BQXI0Vk5iTlhleTYvdzVwbU45akE3bUY2cWIrZ0lGbVVwQXU4aTBBTmhPbEJRPT0K",
-      "url": "https://github.com/Carlomos7/bayle/releases/download/v6.4.1/Bayle_6.4.1_x64-setup.exe"
+      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVRdzVsaGdhSTRaTjZyamdhQmh1VmpoNzNSMXNIRUtqVHZWNi9HbTFrM1lMYWNFdGZxZDRjZlFqQmxPYkUrcHNTNkhDS0VNRTgyUHY3VzZwUExjTitpVyt3TU95SjNQQlE0PQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk4NTg1NTI0CWZpbGU6QmF5bGVfNi40LjJfeDY0LXNldHVwLmV4ZQl2ZXJzaW9uOjYuNC4yClhyZk1LaWI4dzFZMEVsQWpBcmh5WFI3Y3BIUDdlQWxFcXRNOHNDazF4cWw4ZXdvcjBDVkM3SmRmdVhPRStDRmtQNncxQ3A4b1pvK1BobFRQRWp2UUNBPT0K",
+      "url": "https://github.com/Carlomos7/bayle/releases/download/v6.4.2/Bayle_6.4.2_x64-setup.exe"
     }
   }
 }

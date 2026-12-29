@@ -4,7 +4,7 @@ import { CSS } from '@dnd-kit/utilities';
 import { GripVertical, MoreHorizontal, Pin, Settings2 } from 'lucide-react';
 import type { Mod } from '@/api';
 import { Checkbox, Switch } from '@/components/bayle/controls';
-import { StatusChip, Tag } from '@/components/bayle/badge';
+import { OverhaulTag, StatusChip, Tag } from '@/components/bayle/badge';
 import { ContextMenu, DropdownMenu } from '@/components/bayle/menu';
 import { ModThumb } from '@/components/bayle/mod-thumb';
 import { FEATURES } from '@/lib/features';
@@ -87,6 +87,7 @@ export function ModRow({ mod: m, order, checked, active, dragDisabled, onCheck, 
               <button type="button" onClick={() => c.openConfig(m)} aria-label={`Settings for ${dllLabel(m)}`} title="Change its settings"
                 className="grid size-6 shrink-0 cursor-pointer place-items-center rounded-sm text-t3 hover:bg-press hover:text-t1"><Settings2 className="size-3.5" /></button>
             )}
+            {m.setupId && <OverhaulTag />}
             {m.tags.map((t) => <Tag key={t.label} tone={t.tone}>{t.label}</Tag>)}
             {FEATURES.modVersions && m.update && <button type="button" onClick={(e) => { e.stopPropagation(); c.openPanel(m.id, 'update'); }} title={`${m.update.version} is out. See what it changes.`} className="rounded-xs hover:brightness-125"><Tag tone="info">{m.update.version} available</Tag></button>}
           </div>

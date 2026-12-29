@@ -149,7 +149,7 @@ export const copies: SaveCopy[] = [
 export const configFiles: Record<string, ConfigFile> = {
   coop: { id: 'coop', modId: 'seamless-coop', modName: 'Seamless Co-op', name: 'ersc_settings.ini', path: 'mods/SeamlessCoop/ersc_settings.ini', format: 'ini',
     sections: [
-      { name: 'GAMEPLAY', fields: [
+      { name: 'GAMEPLAY', label: 'Gameplay', fields: [
         { key: 'cooppassword', type: 'secret', value: 'tarnished-only', default: '', help: 'Friends type the same password to join your session.' },
         { key: 'allow_invaders', type: 'bool', value: true, default: false, help: 'Lets other players invade the session.' },
         { key: 'death_debuffs', type: 'bool', value: true, default: true, help: 'Rot of Pride applies on death.' },
@@ -157,7 +157,7 @@ export const configFiles: Record<string, ConfigFile> = {
         { key: 'skip_splash_screens', type: 'bool', value: false, default: false },
         { key: 'default_boot', type: 'readonly', value: 1, help: 'Only Edit as text can change this one.' },
       ] },
-      { name: 'SCALING', note: "Per extra player; only the host's numbers count.", fields: [
+      { name: 'SCALING', label: 'Difficulty scaling', note: "Per extra player; only the host's numbers count.", fields: [
         { key: 'enemy_health_scaling', type: 'int', value: 120, default: 100, unit: '%', help: '% per extra player.' },
         { key: 'enemy_damage_scaling', type: 'int', value: 0, default: 0, unit: '%' },
         { key: 'enemy_posture_scaling', type: 'int', value: 10, default: 10, unit: '%' },
@@ -171,7 +171,7 @@ export const configFiles: Record<string, ConfigFile> = {
     text: '[GAMEPLAY]\ncooppassword = tarnished-only\nallow_invaders = 1\ndeath_debuffs = 1\nallow_summons = 1\nskip_splash_screens = 0\ndefault_boot = 1\n\n[SCALING]\nenemy_health_scaling = 120\nenemy_damage_scaling = 0\nenemy_posture_scaling = 10\nboss_health_scaling = 100\nboss_damage_scaling = 0\nboss_posture_scaling = 10\n\n[SAVE]\nsave_file_extension = co2\n\n[LANGUAGE]\nmod_language_override =\n' },
   ini: { id: 'ini', modId: 'convergence', modName: 'Convergence', name: 'Convergence.ini', path: 'mods/Convergence/Convergence.ini', format: 'ini',
     sections: [
-      { name: 'General', fields: [
+      { name: 'General', label: 'General', fields: [
         { key: 'AutoSave', type: 'bool', value: false, default: true, help: 'Saves after every area change.' },
         { key: 'StartingClass', type: 'enum', value: 'Random', default: 'Random', options: [{ value: 'Random', label: 'Random' }, { value: 'Vagabond', label: 'Vagabond' }, { value: 'Astrologer', label: 'Astrologer' }] },
       ] },
@@ -185,7 +185,7 @@ export const configFiles: Record<string, ConfigFile> = {
     text: '[fps]\ncap = 144\nvsync = true\n' },
   txt: { id: 'txt', modId: 'ersc', modName: 'Seamless Co-op', groupId: 'seamless-coop', viaFile: 'ersc.dll', name: 'launcher.txt', path: 'mods/SeamlessCoop/launcher.txt', format: 'text', text: '// ersc.dll launcher notes\nload_early=1\n' },
   nrsc: { id: 'nrsc', modId: 'nr-coop', modName: 'Nightreign Seamless', name: 'nrsc_settings.ini', path: 'library/NightreignSeamless/nrsc_settings.ini', format: 'ini',
-    sections: [{ name: 'GAMEPLAY', fields: [{ key: 'password', type: 'secret', value: 'nightlord', default: '', help: 'Friends type the same password to join.' }] }],
+    sections: [{ name: 'GAMEPLAY', label: 'Gameplay', fields: [{ key: 'password', type: 'secret', value: 'nightlord', default: '', help: 'Friends type the same password to join.' }] }],
     text: '[GAMEPLAY]\npassword = nightlord\n' },
 };
 /** Which config file id a mod's attached file name maps to. Unknown files get a generated text file. */

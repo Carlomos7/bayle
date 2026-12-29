@@ -5,8 +5,8 @@ import { useAction, useCall } from '@/data/hooks';
 import { Button } from '@/components/ui/button';
 import { Switch } from '@/components/bayle/controls';
 import { DropdownMenu, item, sep } from '@/components/bayle/menu';
-import { Notice, SectionLabel } from '@/components/bayle/layout';
-import { cn } from '@/lib/utils';
+import { Notice } from '@/components/bayle/layout';
+import { cn, plural } from '@/lib/utils';
 import { FieldRow } from './FieldRow';
 import { MarkdownView, TextEditor } from './TextEditor';
 import { rowId } from './model';
@@ -57,7 +57,7 @@ export function FileSettings({ profileId, file: latest, attached, titled, onDraf
   return (
     <section aria-label={file.name}>
       <div className="flex items-center gap-3 border-b border-line pb-2">
-        <span className="min-w-0 flex-1 truncate font-mono text-xs text-t4" title={file.path}>{titled || textOnly ? file.name : ''}</span>
+        <span className={cn('min-w-0 flex-1 truncate font-mono text-xs', titled ? 'text-t2' : 'text-t4')} title={file.path}>{file.name}</span>
         {!textOnly && (
           <label className={cn('flex items-center gap-2 text-xs text-t2', lockReason ? 'cursor-not-allowed' : 'cursor-pointer hover:text-t1')} title={lockReason}>
             Edit as text
@@ -86,10 +86,14 @@ export function FileSettings({ profileId, file: latest, attached, titled, onDraf
         {isMarkdown(file) && !mdEdit ? <MarkdownView text={draft.text} />
           : showText ? <TextEditor value={draft.text} onChange={draft.setText} label={`${file.name} as text`} />
           : (
-            <div className="flex flex-col gap-5">
+            <div className="flex flex-col gap-8">
               {file.sections?.map((s) => (
                 <div key={s.name}>
-                  {s.label && <SectionLabel className="text-t2">{s.label}</SectionLabel>}
+                  {s.label && (
+                    <h3 className="m-0 flex items-center gap-3 text-section font-semibold text-t1 after:h-px after:flex-1 after:bg-line2">
+                      {s.label}<span className="text-xs font-normal text-t3">{plural(s.fields.length, 'setting')}</span>
+                    </h3>
+                  )}
                   {s.note && <p className="m-0 mt-1 text-xs text-t3">{s.note}</p>}
                   {file.presets && s.note && (
                     <div className="mt-2 flex flex-wrap gap-1.5">

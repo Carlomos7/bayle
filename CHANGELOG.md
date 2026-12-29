@@ -5,9 +5,9 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [6.4.0](https://github.com/Carlomos7/bayle/releases/tag/v6.4.0) (2026-12-29)
+## [6.4.1](https://github.com/Carlomos7/bayle/releases/tag/v6.4.1) (2026-12-29)
 
-The release notes are `apps/desktop/release-notes/6.4.0.md`.
+The release notes are `apps/desktop/release-notes/6.4.1.md`. 6.4.0 was tagged but never released; this replaces it.
 
 ### Added
 
@@ -22,6 +22,7 @@ The release notes are `apps/desktop/release-notes/6.4.0.md`.
 ### Changed
 
 - Install and Install as overhaul are two buttons; the unused setting for overhaul installs is gone.
+- Mod Configs: clearer headings, with a picture, the number of settings and an Overhaul tag. Mods shows the tag too.
 - The Play modes are named With mods, With mods offline and Without mods, and say whether anti-cheat is on.
 - Bayle passes its boot boost and logo choices to me3 when `me3.toml` says otherwise, or follows that file.
 

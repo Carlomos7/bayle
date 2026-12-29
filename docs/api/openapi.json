@@ -230,6 +230,11 @@
             ],
             "title": "Initializer"
           },
+          "load": {
+            "default": true,
+            "title": "Load",
+            "type": "boolean"
+          },
           "load_early": {
             "default": false,
             "title": "Load Early",

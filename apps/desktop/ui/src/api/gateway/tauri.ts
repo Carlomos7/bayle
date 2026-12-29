@@ -7,6 +7,7 @@
  * Rust workstream agrees it.
  */
 import { Channel, invoke, isTauri } from '@tauri-apps/api/core';
+import { getCurrentWebview } from '@tauri-apps/api/webview';
 import { COMMANDS, type AppShellInfo, type AppUpdate, type EngineStatus, type GatewayMessage } from './protocol';
 import { toGatewayError, type GatewayTransport } from './transport';
 
@@ -57,6 +58,15 @@ export function tauriTransport(): GatewayTransport {
       windowAction: (action) => call<void>(COMMANDS.window, { action }),
       windowMaximized: () => call<boolean>(COMMANDS.windowMaximized),
       saveSupportLogs: () => call<string | null>(COMMANDS.saveSupportLogs),
+      onFileDrop(listener) {
+        const stop = getCurrentWebview().onDragDropEvent(({ payload: p }) => {
+          if (p.type === 'enter') listener({ type: 'over', paths: p.paths });
+          else if (p.type === 'drop') listener({ type: 'drop', paths: p.paths });
+          else if (p.type === 'leave') listener({ type: 'leave', paths: [] });
+        });
+        stop.catch(() => { /* no drops then; the Install button still works */ });
+        return () => void stop.then((off) => off(), () => {});
+      },
     },
   };
 }

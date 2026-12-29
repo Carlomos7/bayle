@@ -131,7 +131,7 @@ export function GlobalDialogs() {
     case 'about': return <AboutDialog />;
     case 'setup': return <SetupDialog />;
     case 'updates': return <UpdatesDialog />;
-    case 'install': return <InstallDialog path={open.path} />;
+    case 'install': return <InstallDialog key={open.path} path={open.path} />;
     case 'newProfile': return <NewProfileDialog copyFrom={open.copyFrom} />;
     case 'renameProfile': return <RenameProfileDialog profileId={open.profileId} />;
     case 'deleteProfile': return <DeleteProfileDialog profileId={open.profileId} />;

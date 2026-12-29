@@ -202,3 +202,24 @@ def test_inner_files_that_differ_only_in_case_are_refused():
     twice = dcx(bnd({**GAME, "A.hkx": b"other"}))
     with pytest.raises(formats.FormatError, match="differ only in capital letters"):
         merger.merge(game, [("bad", twice)])
+
+
+def test_an_animation_archive_may_repeat_a_name_under_another_id():
+    """A mod can add a second a00.tae with its own ID beside the game's: the game finds both, so both are kept."""
+
+    def pack_of(*rows: tuple[str, int, bytes]) -> bytes:
+        b = formats.bnd4.read_bnd4(bnd({"x": b""}))
+        flags = b.entries[0].flags
+        b.entries = [formats.bnd4.Entry(n, i, d, flags, len(d)) for n, i, d in rows]
+        return dcx(formats.bnd4.write_bnd4(b))
+
+    name = "chr/c0000.anibnd.dcx"
+    game = pack_of(("a00.tae", 10, b"walk"), ("a01.tae", 11, b"run"))
+    dash = pack_of(("a00.tae", 10, b"walk"), ("a01.tae", 11, b"dash"))
+    movement = pack_of(("a00.tae", 10, b"WALK"), ("a01.tae", 11, b"run"), ("A00.tae", 99, b"climb"))
+    r = merger.merge(game, [("dash", dash), ("movement", movement)], name=name)
+    got = {e.id: e.data for e in formats.bnd4.read_bnd4(formats.dcx.unpack(r.data)[0]).entries}
+    assert got == {10: b"WALK", 11: b"dash", 99: b"climb"}
+    assert not r.clashes and not r.warnings
+    with pytest.raises(formats.FormatError, match="differ only in capital letters"):  # neither is the game's own
+        merger.merge(game, [("bad", pack_of(("a00.tae", 50, b"1"), ("A00.tae", 51, b"2")))], name=name)

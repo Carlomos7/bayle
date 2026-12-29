@@ -10,6 +10,7 @@ import { MenuBar } from './shell/MenuBar';
 import { TopBar } from './shell/TopBar';
 import { Rail } from './shell/Rail';
 import { CommandPalette } from './shell/CommandPalette';
+import { FileDropTarget } from './shell/FileDropTarget';
 import { GlobalDialogs } from './shell/GlobalDialogs';
 import { LaunchPrompt } from './shell/LaunchPrompt';
 import { HealthSheet } from './shell/HealthSheet';
@@ -67,6 +68,7 @@ export function AppLayout() {
       </div>
       <CommandPalette />
       <GlobalDialogs />
+      <FileDropTarget />
       <LaunchPrompt />
       <HealthSheet />
       <Welcome />

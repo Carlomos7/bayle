@@ -33,6 +33,9 @@ export const fromDraft = (d: Draft): OverhaulSetup => ({
 /** Equality that ignores the remembered "before" action. */
 export const sameSetup = (a: OverhaulSetup, b: Draft) => JSON.stringify(a) === JSON.stringify(fromDraft(b));
 
+/** A recipe that ships with Bayle has nothing to change: only its plan shows. */
+export const hasForm = (d: Draft) => d.files.length > 0 || d.dlls.length > 0;
+
 export function countByAction(files: SetupFile[]): [FileAction, number][] {
   const m = new Map<FileAction, number>();
   files.forEach((f) => m.set(f.action, (m.get(f.action) ?? 0) + 1));

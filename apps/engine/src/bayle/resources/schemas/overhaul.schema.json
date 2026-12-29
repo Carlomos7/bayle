@@ -149,6 +149,11 @@
      "default": true,
      "title": "After Others",
      "type": "boolean"
+    },
+    "load": {
+     "default": true,
+     "title": "Load",
+     "type": "boolean"
     }
    },
    "required": [
@@ -301,6 +306,21 @@
     "to": {
      "title": "To",
      "type": "string"
+    },
+    "fill": {
+     "anyOf": [
+      {
+       "additionalProperties": {
+        "type": "string"
+       },
+       "type": "object"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Fill"
     }
    },
    "required": [

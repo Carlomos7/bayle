@@ -5,7 +5,7 @@ import { Sheet, ConfirmDialog } from '@/components/bayle/overlay';
 import { Button } from '@/components/ui/button';
 import { Tag } from '@/components/bayle/badge';
 import { cn, plural } from '@/lib/utils';
-import { fromDraft, sameSetup, toDraft, type Draft } from './actions';
+import { fromDraft, hasForm, sameSetup, toDraft, type Draft } from './actions';
 import { FilesStep } from './FilesStep';
 import { DllStep } from './DllStep';
 import { ReviewStep } from './ReviewStep';
@@ -77,14 +77,14 @@ export function OverhaulSheet({ setupId, profileId, mode, open, onOpenChange }: 
 
   return (
     <>
-      <Sheet open={open} onOpenChange={requestClose} width={780} title={title} subtitle={subtitle} headerExtra={<Steps step={step} onStep={setStep} />}
+      <Sheet open={open} onOpenChange={requestClose} width={780} title={title} subtitle={subtitle} headerExtra={draft && hasForm(draft) && <Steps step={step} onStep={setStep} />}
         footer={draft && (
           <>
             {dirty && mode === 'edit' && <Tag tone="accent" className="mr-1">Changed</Tag>}
             {neededOut > 0 && <span className="text-xs text-warn">{plural(neededOut, 'needed file')} left out</span>}
             <span className="flex-1" />
             {step > 0 && <Button variant="ghost" onClick={() => setStep(step - 1)}>Back</Button>}
-            {step < STEPS.length - 1 && <Button variant="ghost" onClick={() => setStep(step + 1)}>{step === 0 ? 'Check natives' : 'Advanced: files'}</Button>}
+            {hasForm(draft) && step < STEPS.length - 1 && <Button variant="ghost" onClick={() => setStep(step + 1)}>{step === 0 ? 'Check natives' : 'Advanced: files'}</Button>}
             <Button variant="primary" disabled={pending || blocked || (mode === 'edit' && !dirty)} title={blocked ? `The download is not ${draft.name} ${draft.recipe?.forVersion}` : mode === 'edit' && !dirty ? 'Change something to save' : undefined} onClick={() => void finish()}>{primary}</Button>
           </>
         )}>

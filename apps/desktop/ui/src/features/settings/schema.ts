@@ -72,7 +72,7 @@ export function buildSchema(games: Game[]): RowDef[] {
     { id: 'sharedMods', section: 'locations', label: 'Shared mods', kind: { type: 'path', pick: 'folder' }, paths: [['paths', 'sharedMods']], noDefault: true, help: 'One folder of mods that every profile can use.', keywords: 'library' },
 
     sw('autoRebuild', 'launch', 'Merged mods', 'Rebuild merged mods before launch', ['launch', 'autoRebuild'], 'When mods, their order or the game changed, Launch rebuilds first. Off: Launch asks.'),
-    sw('installOverhauls', 'launch', 'Merged mods', 'Install overhauls with Bayle', ['launch', 'installOverhauls'], 'Every change is shown first, and each install can be undone from Activity.', { tag: 'preview' }),
+    sw('installOverhauls', 'launch', 'Merged mods', 'Install overhauls with Bayle', ['launch', 'installOverhauls'], 'Installing a mod offers to merge it with your other mods. Every change is shown first, and Undo in Activity takes it back.'),
     sw('bootBoost', 'launch', 'me3 options', 'Boot boost', ['launch', 'bootBoost'], 'Starts the game faster by keeping a decrypted copy of its archive indexes. Off passes `--no-boot-boost`.'),
     sw('showLogos', 'launch', 'me3 options', 'Show intro logos', ['launch', 'showLogos'], 'me3 skips the publisher logos by default. On passes `--show-logos`.'),
     sw('diagnostics', 'launch', 'me3 options', 'Diagnostics', ['launch', 'diagnostics'], 'More detail for troubleshooting; slower start, bigger log. Passes `--diagnostics`.'),

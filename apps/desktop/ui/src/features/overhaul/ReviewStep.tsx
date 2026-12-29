@@ -2,7 +2,7 @@ import { BookCheck, Box, CircleAlert, Cpu, Layers, PlayCircle, RefreshCw, Users 
 import type { ReactNode } from 'react';
 import { plural } from '@/lib/utils';
 import { FirstVisit } from '@/components/bayle/first-visit';
-import { countByAction, ACTION_SHORT, type Draft } from './actions';
+import { countByAction, hasForm, ACTION_SHORT, type Draft } from './actions';
 import { cn } from '@/lib/utils';
 
 export interface SetupUser { profileId: string; name: string; running: boolean }
@@ -32,7 +32,8 @@ function RecipeCard({ draft }: { draft: Draft }) {
   const tone = r.check === 'match' ? 'ok' : r.check === 'soft' ? 'warn' : 'bad';
   const title = r.check === 'match' ? `Recipe for ${draft.name} ${r.forVersion}, and the download matches it.`
     : r.check === 'soft' ? `Recipe for ${draft.name} ${r.forVersion}. The download differs a little; Bayle allowed for it.`
-    : `This download is not ${draft.name} ${r.forVersion}, which the recipe was written for.`;
+    : r.forVersion ? `This download is not ${draft.name} ${r.forVersion}, which the recipe was written for.`
+    : `Bayle can't install ${draft.name} here yet.`;
   return (
     <div className={cn('flex items-start gap-3 rounded-lg border px-4 py-3 text-ui', tone === 'ok' ? 'border-ok/35 bg-ok-bg/40' : tone === 'warn' ? 'border-warn/35 bg-warn-bg/40' : 'border-bad/35 bg-bad-bg/40')}>
       {tone === 'ok' ? <BookCheck className="mt-0.5 size-4 shrink-0 text-ok" /> : <CircleAlert className={cn('mt-0.5 size-4 shrink-0', tone === 'warn' ? 'text-warn' : 'text-bad')} />}
@@ -52,7 +53,8 @@ export function ReviewStep({ draft, mode, profileName, users }: { draft: Draft; 
   const summary = countByAction(included).map(([a, n]) => `${n.toLocaleString()} ${ACTION_SHORT[a]}`).join(', ');
   const live = users.filter((u) => !u.running);
   const skipped = users.filter((u) => u.running);
-  const natives = draft.dlls.map((d) => `${d.name}${d.loadEarly ? ', starts early' : ''}${d.loadAfterOthers ? ', after the other natives' : ''}`).join('; ');
+  const loaded = draft.dlls.filter((d) => d.load !== false);
+  const natives = loaded.map((d) => `${d.name}${d.loadEarly ? ', starts early' : ''}${d.loadAfterOthers ? ', after the other natives' : ''}`).join('; ');
 
   return (
     <div className="flex flex-col gap-3">
@@ -62,10 +64,11 @@ export function ReviewStep({ draft, mode, profileName, users }: { draft: Draft; 
         </FirstVisit>
       )}
       <RecipeCard draft={draft} />
-      <p className="m-0 text-ui text-t3">Nothing is written until you press {mode === 'install' ? 'Install' : 'Save'}. Undo in Activity puts everything back. Natives and Advanced are there if the recipe got something wrong.</p>
+      <p className="m-0 text-ui text-t3">Nothing is written until you press {mode === 'install' ? 'Install' : 'Save'}. Undo in Activity puts everything back.{hasForm(draft) && ' Natives and Advanced are there if the recipe got something wrong.'}</p>
       <ul className="m-0 list-none overflow-hidden rounded-lg border border-line2 bg-panel p-0">
-        <Item icon={<Box />} title={`Uses ${plural(included.length, 'file')} from ${draft.gameDir}`}>{summary || 'No files are included.'}</Item>
-        {draft.dlls.length > 0 && <Item icon={<Cpu />} title={plural(draft.dlls.length, 'native')}>{natives}</Item>}
+        {hasForm(draft) && <Item icon={<Box />} title={`Uses ${plural(included.length, 'file')} from ${draft.gameDir}`}>{summary || 'No files are included.'}</Item>}
+        {loaded.length > 0 && <Item icon={<Cpu />} title={plural(loaded.length, 'native')}>{natives}</Item>}
+        {draft.plan?.map((line, i) => <Item key={i} icon={<BookCheck />} title={line} />)}
         {mode === 'install' ? (
           <>
             <Item icon={<Layers />} title={`Adds it to ${profileName ?? 'this profile'}`}>Kept last in the load order, with its natives loading after the others.</Item>

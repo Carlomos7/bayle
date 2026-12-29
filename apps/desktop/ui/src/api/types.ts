@@ -189,14 +189,19 @@ export interface InstallSource {
   profileId?: ProfileId;
 }
 
+/** Files dragged over the window (over, with their paths), dropped on it, or taken away again. */
+export interface FileDrop { type: 'over' | 'drop' | 'leave'; paths: string[] }
+
 export interface InstallPreview {
   source: string;
   detectedAs: 'package' | 'native' | 'overhaul';
   name: string;
   version?: string;
   items: { path: string; what: string; include: boolean; size: string }[];
-  /** For overhauls: the setup Bayle read or already has saved. */
+  /** The setup to install it as an overhaul with. On a 'package' the player may choose it. */
   setupId?: SetupId;
+  /** A package that looks like an overhaul, so merging it is the suggested choice. */
+  likelyOverhaul?: boolean;
   warnings: string[];
 }
 
@@ -351,6 +356,8 @@ export interface SetupDll {
   loadEarly: boolean;
   loadAfterOthers: boolean;
   initFunction: string;
+  /** false: only copied, because another of the mod's DLLs loads it. */
+  load?: boolean;
 }
 
 /** Where the recipe came from and whether the download matches it. */
@@ -381,6 +388,8 @@ export interface OverhaulSetup {
   dlls: SetupDll[];
   files: SetupFile[];
   languages: number;
+  /** What installing does, in the engine's words. A recipe that ships with Bayle has only this: no form to change. */
+  plan?: string[];
 }
 
 /* ------------------------------------------------------------------ builds (merged game data) */

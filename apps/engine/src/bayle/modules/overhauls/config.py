@@ -97,6 +97,8 @@ class Copy(_Strict):
     do: Literal["copy"]
     from_: str = Field(alias="from")
     to: str
+    # Text in the file -> a path in the output, written as its full path (a DLL's settings that need one).
+    fill: dict[str, str] | None = None
 
 
 class KeepConfig(_Strict):
@@ -295,6 +297,7 @@ class BasicNative(_Strict):
     load_early: bool = False
     initializer: str | None = None  # the function me3 calls after loading it
     after_others: bool = True  # loads after every other enabled DLL in the profile
+    load: bool = True  # me3 loads it; off: only copied, for a DLL another one of the mod's loads itself
 
 
 def _inside(path: str) -> str:

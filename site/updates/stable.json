@@ -1,11 +1,11 @@
 {
-  "version": "6.2.1",
-  "notes": "Bayle 6.2.1: the Game folder page, profile settings, renaming mods and other 6.2.0 features now work in the installed app, overhaul recipes open, and healthy saves no longer show a repair symbol. Full notes: https://github.com/Carlomos7/bayle/releases/tag/v6.2.1",
-  "pub_date": "2026-12-29T19:49:24Z",
+  "version": "6.3.0",
+  "notes": "Bayle 6.3.0: Mod Configs shows one entry per mod with readable settings, search, reset, undo and a warning for two mods on one button. Seamless Co-op settings can be shared with a friend. Nightreign saves show play time, murk, sigils and relics. Full notes: https://github.com/Carlomos7/bayle/releases/tag/v6.3.0",
+  "pub_date": "2026-12-29T20:32:09Z",
   "platforms": {
     "windows-x86_64": {
-      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVRdzVsaGdhSTRaTjdSL3AxRVZMNS9MRkxqNC9TbExRa2IraWxMNExyV3NSakp6cWkzNXk0ZWlsZHpGN1YzK3o1WC9DWHBJT0NGVTdJYkdJT2MyYTVxTzFNVVZRN2Z2SVFrPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk4NTczNTkwCWZpbGU6QmF5bGVfNi4yLjFfeDY0LXNldHVwLmV4ZQl2ZXJzaW9uOjYuMi4xCnd3VFBHVHQxd09tTTk3ZVQyK2dpcmdVWUdqWi9MclBZMXBzVUQ1bk5tZm5hRms1aXR4MUpRVC96VXFNcGlnMUNyQnFKVTVTZ0h2RUl0T09rMjdUb0JBPT0K",
-      "url": "https://github.com/Carlomos7/bayle/releases/download/v6.2.1/Bayle_6.2.1_x64-setup.exe"
+      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVRdzVsaGdhSTRaTjZqVGlHdWJGdUdhQUdocFY2V0U3MzNxdVhHN3ZlRWZpQzc1WUZQdzRwMWpsS0poNVZnSSsyNmVLczhlNzNpR1BrSnR5TEZ4VFBQaW1aRERoMjUxOGdNPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk4NTc2MTYwCWZpbGU6QmF5bGVfNi4zLjBfeDY0LXNldHVwLmV4ZQl2ZXJzaW9uOjYuMy4wCnhYOVJJbWJma2JMaFFVMlV3TUxTZWFzR2hoRTZrS1UzeHRYUTkxK2pMTHBFdjZzN2RvdEorRnRMMHdPMnNYdVJHSHZacTVqK25VYjlUZFBKMmoxSUFBPT0K",
+      "url": "https://github.com/Carlomos7/bayle/releases/download/v6.3.0/Bayle_6.3.0_x64-setup.exe"
     }
   }
 }

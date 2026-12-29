@@ -6217,6 +6217,8 @@ export interface components {
         };
         /** SetParams */
         SetParams: {
+            /** Game */
+            game?: string | null;
             /** Key */
             key: string;
             /** Value */
@@ -6322,6 +6324,10 @@ export interface components {
             };
             /** Game */
             game: string;
+            /** Games */
+            games: {
+                [key: string]: string | null;
+            };
             /** Layout */
             layout: {
                 [key: string]: string;

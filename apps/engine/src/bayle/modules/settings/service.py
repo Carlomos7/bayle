@@ -163,6 +163,7 @@ class Facts:
     steam_options: str
     backups_folder: str
     me3_profiles: str | None  # me3's own profiles folder, as me3 reports it
+    games: dict[str, str | None]  # every game: the exe picked for it, else the folder it was found in
 
 
 def backups_folder() -> Path:
@@ -188,6 +189,11 @@ def _detected(key: str, loc) -> str | None:
         return None
 
 
+def _game_path(settings: LauncherSettings, game) -> str | None:
+    loc = Locations.from_settings(settings, game)
+    return loc.overrides.game_exe or _detected("game_exe", loc)
+
+
 def facts(game, loc) -> Facts:
     """Read only. loc: the game's Locations, or None when no game is selected."""
     try:
@@ -198,14 +204,16 @@ def facts(game, loc) -> Facts:
         target, options = play_service.play_command(game)
     except Exception:
         target, options = "", ""
+    settings = load_settings()
     return Facts(
-        load_settings(),
+        settings,
         {k: (_detected(k, loc) if loc is not None else None) for k in LOCATIONS},
         overhaul,
         target,
         options,
         str(backups_folder()),
         _detected("me3_profile_dir", loc) if loc is not None else None,
+        {g.key: _game_path(settings, g) for g in GAMES},
     )
 
 
@@ -451,12 +459,15 @@ class SettingsService:
         return NameCheck(name_problems(draft), game_preview(draft.get("pattern", ""), game.key))
 
     # ---- one setting
-    def set(self, key: str, value: bool | int | str) -> Changed:
-        """Save one setting. Raises unknown_setting, invalid_value, invalid_choice, path_problem."""
+    def set(self, key: str, value: bool | int | str, for_game: str | None = None) -> Changed:
+        """Save one setting, for for_game when it is a per-game one (None: the current game). Raises unknown_setting,
+        unknown_game, invalid_value, invalid_choice, path_problem."""
         spec = schema(SWITCH_KEYS).get(key)
         if spec is None:
             raise OperationError("unknown_setting", f"There is no setting called {key}.", {"key": key})
-        game, _loc = self._where()
+        game = self._where()[0] if for_game is None else next((g for g in GAMES if g.key == for_game), None)
+        if game is None:
+            raise OperationError("unknown_game", f"There is no game called {for_game}.", {"game": for_game})
         saved = normalise(spec, value, game)
         return Changed(key, saved, store(spec, saved, game), spec.follow, spec.kind)
 

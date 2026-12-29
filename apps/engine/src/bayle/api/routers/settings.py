@@ -25,6 +25,7 @@ class SettingsPage(Result):
     steam_options: str
     backups_folder: str
     me3_profiles: str | None
+    games: dict[str, str | None]  # game key -> the exe picked for it, else the folder it was found in
     layout: dict[str, str]  # the saved folder names, by draft field
     specs: list[SettingSpec]
 
@@ -32,6 +33,7 @@ class SettingsPage(Result):
 class SetParams(Params):
     key: str  # a key of the page's specs
     value: bool | int | str
+    game: str | None = None  # a per-game setting: the game it is for (null: the current one)
 
 
 class SettingChanged(Result):
@@ -111,6 +113,7 @@ def page(s: Settings, _q: Annotated[NoParams, Query()]) -> SettingsPage:
         steam_options=f.steam_options,
         backups_folder=f.backups_folder,
         me3_profiles=f.me3_profiles,
+        games=f.games,
         layout=got.layout,
         specs=list(got.specs.values()),
     )
@@ -198,7 +201,7 @@ def clear_boot_cache(s: Settings, _p: NoParams) -> CacheCleared:
 
 @router.post("/set", name="settings_set")
 def set_setting(s: Settings, p: SetParams) -> SettingChanged:
-    got = s.set(p.key, p.value)
+    got = s.set(p.key, p.value, p.game)
     return SettingChanged(key=got.key, value=got.value, stored_as=got.stored_as, follow=got.follow, kind=got.kind)
 
 

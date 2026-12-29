@@ -6994,6 +6994,17 @@
       "SetParams": {
         "additionalProperties": false,
         "properties": {
+          "game": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Game"
+          },
           "key": {
             "title": "Key",
             "type": "string"
@@ -7265,6 +7276,20 @@
             "title": "Game",
             "type": "string"
           },
+          "games": {
+            "additionalProperties": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "title": "Games",
+            "type": "object"
+          },
           "layout": {
             "additionalProperties": {
               "type": "string"
@@ -7317,6 +7342,7 @@
           "steam_options",
           "backups_folder",
           "me3_profiles",
+          "games",
           "layout",
           "specs"
         ],

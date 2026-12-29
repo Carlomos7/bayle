@@ -20,8 +20,6 @@ const OP = { activity: 'activity', undo: 'activity_undo', settings: 'settings', 
 
 const notWired = (what: string) => new GatewayError({ code: 'not_wired', message: `This part of Bayle isn't connected to the engine yet (${what}).` });
 
-const otherGame = () => new GatewayError({ code: 'other_game', message: 'Switch to that game first, then change this.' });
-
 /* ------------------------------------------------------------------ engine shapes (modules/settings/models.py LauncherSettings, routers/settings.py) */
 
 /** The fields of GET /v1/settings → settings (typed dict[str, Any] by the engine) that the UI reads. */
@@ -81,8 +79,7 @@ export function toSettings(p: EngineSettingsPage, settingsFolder: string | null,
   const path = (own: string, found: string | null | undefined) => own || found || '';
   return {
     paths: {
-      // Games are the engine's keys; it holds the path of the current game only.
-      games: { [p.game]: path(s.game_exe, p.detected.game_exe) },
+      games: Object.fromEntries(Object.entries(p.games).map(([g, at]) => [g, at ?? ''])),
       me3: path(s.me3_path, p.detected.me3_path),
       profiles: path(s.profiles_root ?? '', p.detected.me3_profile_dir),
       sharedMods: '', // shortcut: no single shared-mods path in the engine's settings, show one when the layout operations are wired
@@ -91,7 +88,7 @@ export function toSettings(p: EngineSettingsPage, settingsFolder: string | null,
       settingsFile: settingsFolder ?? '',
     },
     launch: Object.fromEntries(Object.entries(KEYS.launch).map(([ui, k]) => [ui, s[k]])) as unknown as Settings['launch'],
-    saves: { repairAfterQuit: { [p.game]: s[repairKey(p.game)] }, backupBeforeLaunch: s.play_backup_before, keepCopies: s.backups_keep, keepDays: local.saveKeepDays },
+    saves: { repairAfterQuit: Object.fromEntries(Object.keys(p.games).map((g) => [g, s[repairKey(g)]])), backupBeforeLaunch: s.play_backup_before, keepCopies: s.backups_keep, keepDays: local.saveKeepDays },
     appearance: { theme: local.bayleTheme && s.theme === 'dark' ? 'bayle' : s.theme, effects: s.effects, density: local.density },
     updates: { channel: s.launcher_channel, checkOnStart: s.check_launcher_updates, me3Notices: s.check_me3_updates },
     logs: { keepDays: local.logKeepDays },
@@ -119,19 +116,19 @@ export function settingsAdapter(gateway: Gateway): Partial<BayleApi> {
     if (shell?.channel === 'stable' || shell?.channel === 'beta') settings.updates.channel = shell.channel;
     return { p, settings };
   };
-  const set = (key: string, value: boolean | number | string) => gateway.call(OP.set, { key, value });
+  const set = (key: string, value: boolean | number | string, game?: string) => gateway.call(OP.set, { key, value, ...(game ? { game } : {}) });
 
   return {
     async getSettings() { return (await read()).settings; },
 
     async getDefaultSettings() {
       const [p, d] = await Promise.all([gateway.call<EngineSettingsPage>(OP.settings), gateway.call<{ settings: EngineSettings }>(OP.defaults)]);
-      return toSettings({ ...p, settings: d.settings, detected: {} }, null, LOCAL_DEFAULTS);
+      return toSettings({ ...p, settings: d.settings, detected: {}, games: Object.fromEntries(Object.keys(p.games).map((g) => [g, null])) }, null, LOCAL_DEFAULTS);
     },
 
     // One engine call per changed setting; values equal to the current ones are skipped, so "reset all" sends only what differs.
     async updateSettings(patch) {
-      const { p, settings: now } = await read();
+      const { settings: now } = await read();
       const cur = now as unknown as Record<string, Record<string, unknown>>;
       for (const { path, value } of leaves(patch)) {
         const [g, f, game] = path as [string, string, string | undefined];
@@ -146,12 +143,9 @@ export function settingsAdapter(gateway: Gateway): Partial<BayleApi> {
         else if (g === 'saves' && f === 'keepDays') writeLocal({ saveKeepDays: v as number });
         else if (g === 'logs' && f === 'keepDays') writeLocal({ logKeepDays: v as LocalPrefs['logKeepDays'] });
         else if (g === 'saves' && f === 'repairAfterQuit') {
-          // shortcut: the engine saves this for the current game only; switching game first is the way to set another.
-          if (game !== p.game) throw otherGame();
-          await set('play_repair_after', v);
+          await set('play_repair_after', v, game);
         } else if (g === 'paths' && f === 'games') {
-          if (game !== p.game) throw otherGame();
-          await set('game_exe', v);
+          await set('game_exe', v, game);
         } else if (g === 'updates' && f === 'channel' && gateway.app?.setChannel) await gateway.app.setChannel(v as 'stable' | 'beta');
         else if (g === 'paths' && f in PATH_KEYS) await set(PATH_KEYS[f as keyof typeof PATH_KEYS], v);
         else if (KEYS[g as Group]?.[f]) await set(KEYS[g as Group][f]!, v);

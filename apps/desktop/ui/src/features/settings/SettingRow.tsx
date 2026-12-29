@@ -47,7 +47,7 @@ function NumberCommit({ path, unit }: { path: SettingPath; unit: string }) {
 function PathBox({ path }: { path: string }) {
   return (
     <div className="mt-[7px] flex max-w-[560px] items-center gap-[7px] rounded-sm border border-line bg-bg px-2.5 py-1.5 font-mono text-xs break-all text-t2">
-      <CheckCircle2 className="size-[13px] shrink-0 text-ok" aria-label="Found" />{path}
+      {path ? <><CheckCircle2 className="size-[13px] shrink-0 text-ok" aria-label="Found" />{path}</> : 'Not found on this PC. Use Change to pick it.'}
     </div>
   );
 }
@@ -88,7 +88,7 @@ function PathControls({ row }: { row: RowDef }) {
   };
   return <>
     {move && <MoveProfiles move={move} onClose={() => setMove(null)} />}
-    <Button size="sm" variant="ghost" onClick={() => void call((a) => a.openPath(current))}>Open</Button>
+    {current && <Button size="sm" variant="ghost" onClick={() => void call((a) => a.openPath(current))}>Open</Button>}
     {pick !== 'none' && <Button size="sm" onClick={() => void change()}>Change…</Button>}
   </>;
 }

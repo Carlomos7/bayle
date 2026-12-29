@@ -17,7 +17,7 @@ const engineSettings: EngineSettings = {
   check_launcher_updates: true, check_me3_updates: false, backups_keep: 12,
   me3_path: '', game_exe: 'D:\\ER\\eldenring.exe', me3_profile_dir: '', profiles_root: null,
 };
-const page: EngineSettingsPage = { game: 'eldenring', settings: engineSettings, detected: { me3_path: 'C:\\me3\\me3.exe', me3_profile_dir: 'C:\\me3\\profiles' }, backups_folder: 'C:\\data\\saves', overhaul: '', layout: {}, me3_profiles: null, specs: [], steam_options: '', steam_target: '' };
+const page: EngineSettingsPage = { game: 'eldenring', settings: engineSettings, detected: { me3_path: 'C:\\me3\\me3.exe', me3_profile_dir: 'C:\\me3\\profiles' }, backups_folder: 'C:\\data\\saves', overhaul: '', layout: {}, me3_profiles: null, games: { eldenring: 'D:\\ER\\eldenring.exe', nightreign: 'C:\\NR\\Game' }, specs: [], steam_options: '', steam_target: '' };
 
 /** A gateway over the fake transport where the named operations answer with the given values. */
 function setup(replies: Record<string, unknown> = {}) {
@@ -89,12 +89,13 @@ describe('settings over the engine', () => {
     off();
   });
 
-  it('saves the repair switch and the game folder for the current game only', async () => {
+  it('saves the repair switch and the game folder for the game they belong to', async () => {
     const { t, api, off } = setup(settingsReplies);
     await settle();
     await api.updateSettings({ saves: { repairAfterQuit: { eldenring: true } }, paths: { games: { eldenring: 'E:\\ER\\eldenring.exe' } } } as never);
-    expect(asked(t, 'settings_set')).toEqual([{ key: 'play_repair_after', value: true }, { key: 'game_exe', value: 'E:\\ER\\eldenring.exe' }]);
-    await expect(api.updateSettings({ saves: { repairAfterQuit: { nightreign: false } } } as never)).rejects.toMatchObject({ code: 'other_game' });
+    expect(asked(t, 'settings_set')).toEqual([{ key: 'play_repair_after', value: true, game: 'eldenring' }, { key: 'game_exe', value: 'E:\\ER\\eldenring.exe', game: 'eldenring' }]);
+    await api.updateSettings({ saves: { repairAfterQuit: { nightreign: false } } } as never);
+    expect(asked(t, 'settings_set').at(-1)).toEqual({ key: 'play_repair_after', value: false, game: 'nightreign' });
     off();
   });
 

@@ -1,11 +1,11 @@
 {
-  "version": "6.1.0",
-  "notes": "Bayle 6.1.0: merge overhauls from the install screen, Nightreign Movement with Revive built in, drag and drop, and Elden Ring 1.17.2. Full notes: https://github.com/Carlomos7/bayle/releases/tag/v6.1.0",
-  "pub_date": "2026-12-29T01:29:36Z",
+  "version": "6.2.0",
+  "notes": "Bayle 6.2.0: one-screen installs, me3 updates, profile settings, a Game folder page, and fixes for DLLs installed switched off and settings reset on update. Full notes: https://github.com/Carlomos7/bayle/releases/tag/v6.2.0",
+  "pub_date": "2026-12-29T19:17:00Z",
   "platforms": {
     "windows-x86_64": {
-      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVRdzVsaGdhSTRaTjNvWHdDK0pkLzF3TDBqY3VNUE1wY0tnSnJHVS8xV0hKdnNWUW5mYTRpQ2JxN1QzemtMcHg5RU9PRnlRcmlIQ1dlOEJOQXZtbHd6dFJFREhkd3lscnc4PQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk4NTA3NTY1CWZpbGU6QmF5bGVfNi4xLjBfeDY0LXNldHVwLmV4ZQl2ZXJzaW9uOjYuMS4wClh0YlF4WUM4MGhIUmg5TElnd2ZxWHdwajJEVGRVcDhIYkZpbWdaOU1sclllSlQxVVNNaW1mcXZ0clJTR0xoVFJlQVE1L2xNMFBpQnlwbTV2TkVtZ0RnPT0K",
-      "url": "https://github.com/Carlomos7/bayle/releases/download/v6.1.0/Bayle_6.1.0_x64-setup.exe"
+      "signature": "dW50cnVzdGVkIGNvbW1lbnQ6IHNpZ25hdHVyZSBmcm9tIHRhdXJpIHNlY3JldCBrZXkKUlVRdzVsaGdhSTRaTjNGSVVJeW93ajJQUDVMc0M5NVdlaVZyMElSR2xQQVV5Q2xpeUd3cVI1MEpMeUd6d29uNlpNREc5TUpGMWV2cTNUajNyV1J0THBxVTNlaTgwaDBkSUFnPQp0cnVzdGVkIGNvbW1lbnQ6IHRpbWVzdGFtcDoxNzk4NTcxNjE3CWZpbGU6QmF5bGVfNi4yLjBfeDY0LXNldHVwLmV4ZQl2ZXJzaW9uOjYuMi4wCmFkVXdvNTRlUmVTY1BseGkwYnJHWGFxSWpZNlduK0g2cThtSHpBWjFWS0pIMjFLQWsva2txVkY4bW5NQ3NNVEhqMFRTWFQzT1RVS3c4c1BCbDBvUUJBPT0K",
+      "url": "https://github.com/Carlomos7/bayle/releases/download/v6.2.0/Bayle_6.2.0_x64-setup.exe"
     }
   }
 }

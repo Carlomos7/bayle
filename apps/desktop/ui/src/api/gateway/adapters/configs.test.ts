@@ -11,13 +11,13 @@ const DLL = 'C:\\mods\\Cool\\cool.dll';
 const PAGE: EngineConfigState = {
   profile: ME3,
   nodes: [
-    { key: 'native:cool', name: 'Cool', kind: 'native', enabled: true, loaded: true, target: DLL, files: [
+    { key: 'native:cool', name: 'Cool', kind: 'native', enabled: true, loaded: true, part_of: '', target: DLL, files: [
       { path: INI, how: 'attached', exists: true, kind: 'form' },
       { path: 'C:\\mods\\Cool\\extra.ini', how: 'found', exists: true, kind: 'form' },
       { path: 'C:\\mods\\Cool\\gone.ini', how: 'attached', exists: false, kind: 'form' },
     ] },
-    { key: 'seamless', name: 'ersc.dll', kind: 'seamless', enabled: true, loaded: true, target: null, files: [{ path: 'C:\\sc\\ersc_settings.ini', how: 'seamless', exists: true, kind: 'seamless' }] },
-    { key: 'overhaul', name: 'Convergence', kind: 'overhaul', enabled: true, loaded: true, target: null, files: [{ path: 'C:\\o\\setup.toml', how: 'overhaul', exists: true, kind: 'text' }] },
+    { key: 'seamless', name: 'ersc.dll', kind: 'seamless', enabled: true, loaded: true, part_of: '', target: null, files: [{ path: 'C:\\sc\\ersc_settings.ini', how: 'seamless', exists: true, kind: 'seamless' }] },
+    { key: 'overhaul', name: 'Convergence', kind: 'overhaul', enabled: true, loaded: true, part_of: '', target: null, files: [{ path: 'C:\\o\\setup.toml', how: 'overhaul', exists: true, kind: 'text' }] },
   ],
 };
 

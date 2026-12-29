@@ -91,7 +91,7 @@ export function SavesPage() {
       <PageHeader
         eyebrow={<>{game?.name}{account && <><span aria-hidden>·</span>Steam account {account.slice(0, 4)}…{account.slice(-4)}</>}</>}
         title="Saves"
-        subtitle="Drag a character onto a live save, or open a copy to compare and restore. Every write is backed up first and can be undone."
+        subtitle={saveList.some((s) => s.wholeFile) ? 'Keep a copy of a whole save, or restore one. Every write is backed up first and can be undone.' : 'Drag a character onto a live save, or open a copy to compare and restore. Every write is backed up first and can be undone.'}
         actions={<>
           <Button icon={<FileUp />} onClick={() => void importSave()}>Import a save file…</Button>
           <Button icon={<Save />} onClick={() => void run((a) => a.backupNow(gameId))}>Back up now</Button>
@@ -130,7 +130,7 @@ export function SavesPage() {
             {dragging && (
               <div className="pointer-events-none inline-flex items-center gap-2 rounded-sm border border-accent-ring bg-raise px-3 py-1.5 text-body shadow-pop">
                 <span className="grid size-5 place-items-center rounded-full bg-accent-soft font-serif text-xs font-semibold text-accent">{dragging.name[0]}</span>
-                {dragging.name}<span className="text-xs text-t3">Lv {dragging.level}</span>
+                {dragging.name}{dragging.level !== undefined && <span className="text-xs text-t3">Lv {dragging.level}</span>}
               </div>
             )}
           </DragOverlay>

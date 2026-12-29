@@ -44,7 +44,7 @@ const LIB_ID = 'lib:abc123abc123:C:\\saves';
 const stamp = [[1, 2], [3, 4]];
 const undo = { type: 'save-restore', save: SAVE, backup: BAK };
 const info = (over: Record<string, unknown> = {}) => ({
-  path: SAVE, name: 'ER0000.sl2', kind: 'Standard', modified: '2026-10-27T14:02:00', block: 'OK', error: null, needs_repair: false,
+  path: SAVE, name: 'ER0000.sl2', game: 'eldenring', kind: 'Standard', modified: '2026-10-27T14:02:00', block: 'OK', error: null, needs_repair: false,
   characters: [{ slot: 2, name: 'Ash', level: 45, body: 'Type A', where: 'Limgrave', runes: 1200, ok: true }],
   unreadable: [{ slot: 3, name: '', level: 0, ver: 1, error: 'A layout Bayle cannot read.' }],
   checksum_fixes: { slots: [], ud10: false }, loading_plan: [], ...over,
@@ -52,11 +52,13 @@ const info = (over: Record<string, unknown> = {}) => ({
 
 describe('saves adapter: reads', () => {
   it('lists live saves with path ids and ten slots', async () => {
-    const { api, asked } = await engine({ saves: () => ({ infos: [info({ needs_repair: true }), info({ checksum_fixes: { slots: [2], ud10: false } }), info({ name: 'NR0000.sl2', needs_repair: true })], libraries: {}, backups: [] }) });
+    const { api, asked } = await engine({ saves: () => ({ infos: [info({ needs_repair: true }), info({ checksum_fixes: { slots: [2], ud10: false } }), info({ game: 'nightreign', needs_repair: true, characters: [{ slot: 1, name: 'Wylder', seconds: 7200, murk: 500, relics: 3 }] })], libraries: {}, backups: [] }) });
     const [s, bad, nr] = (await api.listSaves('eldenring')) as [SaveFile, SaveFile, SaveFile];
     expect(asked()).toEqual([['saves', undefined]]);
     expect(s).toMatchObject({ id: SAVE, fileName: 'ER0000.sl2', health: 'ok', source: 'Standard' }); // only save editors mind
     expect([bad.health, nr.health]).toEqual(['repair', 'repair']);
+    expect(nr).toMatchObject({ wholeFile: true, slots: [{ n: 1, character: { name: 'Wylder', playtime: '2.0 h', nightreign: { murk: 500, relics: 3 } } }] });
+    expect(nr.slots).toHaveLength(1);
     expect(s.slots).toHaveLength(10);
     expect(s.slots[1]).toMatchObject({ n: 2, character: { name: 'Ash', level: 45, location: 'Limgrave', runesHeld: 1200 } });
     expect(s.slots[2]).toEqual({ n: 3, problem: 'A layout Bayle cannot read.' });

@@ -895,7 +895,12 @@ def check(settings: LauncherSettings, loc: Locations, data: Path):
         )
         for c in i["characters"]:
             lines.append(
-                f"      slot {c['slot']}: {c['name']} lvl {c['level']} {c['body']} hp {c['hp']} runes {c['runes']}"
+                f"      slot {c['slot']}: {c['name']} "
+                + (
+                    f"lvl {c['level']} {c['body']} hp {c['hp']} runes {c['runes']}"
+                    if "level" in c
+                    else f"{c['seconds'] // 3600} h, relics {c.get('relics')}"
+                )
             )
         if not i["characters"]:
             for f in i["findings"]:

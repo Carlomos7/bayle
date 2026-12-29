@@ -130,8 +130,8 @@ export const saves: SaveFile[] = [
     slots: fill([ch(1, "Marika's Faithful", 142, 'Farum Azula', '85 h'), ch(2, 'Bonk', 88, 'Roundtable Hold', '52 h')], 10) },
   { id: 'rnd', gameId: 'er', label: 'Randomizer run', fileName: 'ER0000_rando.sl2', size: '27.9 MB', health: 'ok', source: 'Profile save', sourceDetail: "Set by the profile Randomizer run (me3's savefile option), so the run never touches your main save.", usedBy: ['Randomizer run'],
     slots: fill([ch(1, 'Seed 48211', 34, 'Limgrave', '9 h'), ch(2, 'Seed 1907', 61, 'Caelid', '21 h')], 10) },
-  { id: 'nrstd', gameId: 'nr', label: 'Standard', fileName: 'NR0000.sl2', size: '9.1 MB', health: 'ok', source: 'Game default', sourceDetail: "The game's own save.", usedBy: ['Nightreign co-op', 'Nightreign vanilla+'],
-    slots: fill([ch(1, 'Wylder', 15, 'Roundtable Hold', '30 h')], 1) },
+  { id: 'nrstd', gameId: 'nr', label: 'Standard', fileName: 'NR0000.sl2', size: '9.1 MB', health: 'ok', source: 'Game default', sourceDetail: "The game's own save.", usedBy: ['Nightreign co-op', 'Nightreign vanilla+'], wholeFile: true,
+    slots: [{ n: 1, character: { name: 'Wylder', playtime: '30 h', nightreign: { murk: 46044, sigils: 12, relics: 315 } } }] },
 ];
 
 export const copies: SaveCopy[] = [

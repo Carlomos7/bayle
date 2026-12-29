@@ -53,6 +53,17 @@ class Character(BaseModel):
     stats: CharacterStats
 
 
+class NightreignProfile(BaseModel):
+    """A Nightreign profile: it has no level, place or stats of its own. None: the slot did not read as known."""
+
+    slot: int = Field(ge=1, le=10)
+    name: str
+    seconds: int
+    murk: int | None = None
+    sigils: int | None = None
+    relics: int | None = None
+
+
 class UnreadableSlot(BaseModel):
     slot: int = Field(ge=1, le=10)
     name: str
@@ -73,6 +84,7 @@ class SaveInfo(BaseModel):
 
     path: Path
     name: str
+    game: str  # the catalog key of the game whose save it is
     kind: Literal["Seamless Co-op", "Standard"]
     modified: str
     block: str
@@ -80,7 +92,7 @@ class SaveInfo(BaseModel):
     needs_repair: bool
     convert_ok: bool
     findings: list[Finding]
-    characters: list[Character]
+    characters: list[Character] | list[NightreignProfile]
     unreadable: list[UnreadableSlot] = Field(default_factory=list)
     checksum_fixes: ChecksumPlan
     vanilla_plan: list[Any]

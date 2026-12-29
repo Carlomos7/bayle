@@ -47,6 +47,7 @@ def _save_info(path: Path, game: games.Game | None = None, kind: str | None = No
     info: dict[str, Any] = dict(
         path=path,
         name=path.name,
+        game=game.key,
         kind=kind or save_kind(path, loc=loc),
         modified="?",
         characters=[],
@@ -219,6 +220,7 @@ def _nightreign_info(info: dict, data: bytes, game: games.Game) -> dict:
     try:
         found = save_container.check(data, game.save_sections)
         status = repair_nightreign.inspect(data, game.save_sections)
+        info["characters"] = repair_nightreign.profiles(data)
     except (save_container.ContainerError, repair_nightreign.NightreignSaveError) as e:
         info["error"] = str(e)[:120]
         info["findings"] = [

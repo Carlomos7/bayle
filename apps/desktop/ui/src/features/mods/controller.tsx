@@ -1,6 +1,6 @@
 import { createContext, useContext } from 'react';
 import { dllLabel } from './identity';
-import { ArrowDown, ArrowUp, ChevronsDown, ChevronsUp, FileText, FolderOpen, Layers, Link2, PenLine, Pin, Power, PowerOff, Download, SlidersHorizontal, Trash2 } from 'lucide-react';
+import { ArrowDown, ArrowUp, ChevronsDown, ChevronsUp, FileText, FolderOpen, Layers, Link2, PenLine, Pin, Power, PowerOff, Download, Settings2, SlidersHorizontal, Trash2 } from 'lucide-react';
 import type { Mod, Profile, ProfileSummary } from '@/api';
 import { header, item, sep, sub, type MenuEntry } from '@/components/bayle/menu';
 import { byKind } from './status';
@@ -21,7 +21,8 @@ export interface ModsController {
   reinstall: (id: string) => void;
   addTo: (targetId: string, ids: string[]) => void;
   showInFolder: (m: Mod) => void;
-  openConfig: (m: Mod, fileName: string) => void;
+  /** Its settings on Mod Configs; fileName: that file of it. */
+  openConfig: (m: Mod, fileName?: string) => void;
   attach: (id: string) => void;
 }
 
@@ -51,6 +52,7 @@ export function modMenu(c: ModsController, m: Mod): MenuEntry[] {
       ];
   return [
     header(dllLabel(m)),
+    ...(m.configs.length ? [item('Settings', () => c.openConfig(m), { icon: <Settings2 /> })] : []),
     item('Options…', () => c.openPanel(m.id), { icon: <SlidersHorizontal />, kbd: 'Enter' }),
     m.missing
       ? item('Install again…', () => c.reinstall(m.id), { icon: <Download /> })

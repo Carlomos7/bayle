@@ -12,12 +12,16 @@ path, so the tie holds across profiles and never needs a key me3 does not know i
 from __future__ import annotations
 
 import hashlib
+import logging
 import os
 import re
+import shutil
 from pathlib import Path
 
-from bayle.modules.mods import naming
+from bayle.modules.mods import library, naming
 from bayle.modules.settings.models import LauncherSettings
+
+log = logging.getLogger(__name__)
 
 CONFIG_SUFFIXES = {".ini", ".txt", ".toml", ".json", ".cfg", ".conf", ".yaml", ".yml", ".xml"}
 NOT_SETTINGS = re.compile(
@@ -181,6 +185,38 @@ def write(p: Path, text: str, encoding: str, crlf: bool, expect: str | None = No
             raise ConfigError(f"{p.name} changed on disk since it was read; reload it and try again.")
     atomic_write(p, encode(p.name, text, encoding, crlf), backup=True)
     return p.with_name(p.name + ".bak")
+
+
+# ----------------------------------------------------------------------------- the settings a mod came with
+ORIGINALS = ("download", "first_save")  # as installed; else as it was before the first save in Mod Configs
+
+
+def original_of(profile: Path, path: Path, how: str) -> Path:
+    """Where the original of this settings file is kept, in the profile's state folder."""
+    name = hashlib.sha256(key_for(path).encode("utf-8")).hexdigest()[:16]
+    return library.state_of(profile).root / "originals" / f"{name}.{how}{Path(path).suffix}"
+
+
+def keep_original(profile: Path, path: Path, source: Path, how: str) -> None:
+    """Keep source as the original of path. Failing to is not a reason to stop an install or a save."""
+    to = original_of(profile, path, how)
+    try:
+        to.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copyfile(source, to)
+    except OSError as e:
+        log.warning("the original of %s was not kept: %s", Path(path).name, e)
+
+
+def keep_first(profile: Path, path: Path) -> None:
+    if not any(original_of(profile, path, how).is_file() for how in ORIGINALS):
+        keep_original(profile, path, path, "first_save")
+
+
+def keep_installed(profile: Path, dest: Path, staged: Path) -> None:
+    """The settings files of a mod as it was downloaded (staged), for the mod that goes to dest."""
+    for f in Path(staged).rglob("*"):
+        if looks_like_settings(f) and f.stat().st_size <= MAX_BYTES:
+            keep_original(profile, Path(dest) / f.relative_to(staged), f, "download")
 
 
 def encode(name: str, text: str, encoding: str, crlf: bool) -> bytes:

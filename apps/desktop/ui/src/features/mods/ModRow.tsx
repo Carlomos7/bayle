@@ -1,7 +1,7 @@
 import type { KeyboardEvent } from 'react';
 import { useSortable } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
-import { GripVertical, MoreHorizontal, Pin } from 'lucide-react';
+import { GripVertical, MoreHorizontal, Pin, Settings2 } from 'lucide-react';
 import type { Mod } from '@/api';
 import { Checkbox, Switch } from '@/components/bayle/controls';
 import { StatusChip, Tag } from '@/components/bayle/badge';
@@ -83,6 +83,10 @@ export function ModRow({ mod: m, order, checked, active, dragDisabled, onCheck, 
           <div className="flex min-w-0 items-center gap-1.5 max-[820px]:flex-wrap max-[820px]:gap-y-0.5">
             <b className={cn('mod-name max-w-full truncate text-emphasis font-semibold', namedByFile(m) && 'font-mono text-body')}>{m.name}</b>
             {m.kind === 'native' && !namedByFile(m) && <code className="shrink-0 bg-transparent px-0 text-caption text-t3" title="The DLL file me3 loads">{dllFile(m)}</code>}
+            {m.configs.length > 0 && (
+              <button type="button" onClick={() => c.openConfig(m)} aria-label={`Settings for ${dllLabel(m)}`} title="Change its settings"
+                className="grid size-6 shrink-0 cursor-pointer place-items-center rounded-sm text-t3 hover:bg-press hover:text-t1"><Settings2 className="size-3.5" /></button>
+            )}
             {m.tags.map((t) => <Tag key={t.label} tone={t.tone}>{t.label}</Tag>)}
             {FEATURES.modVersions && m.update && <button type="button" onClick={(e) => { e.stopPropagation(); c.openPanel(m.id, 'update'); }} title={`${m.update.version} is out. See what it changes.`} className="rounded-xs hover:brightness-125"><Tag tone="info">{m.update.version} available</Tag></button>}
           </div>

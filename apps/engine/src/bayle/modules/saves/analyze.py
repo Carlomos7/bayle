@@ -437,6 +437,11 @@ def format_health_report(info: dict) -> str:
     if chars:
         lines.append("Characters:")
         for ch in chars:
+            if "level" not in ch:  # a Nightreign profile
+                lines.append(
+                    f"  slot {ch['slot']}: {ch['name']}  {ch['seconds'] // 3600} h  relics {ch.get('relics', '?')}"
+                )
+                continue
             ok = "checksum OK" if ch.get("ok") else "checksum MISMATCH"
             lines.append(
                 f"  slot {ch['slot']}: {ch['name']}  Lv {ch['level']}  {ch['body']}  HP {ch['hp']:,}  "

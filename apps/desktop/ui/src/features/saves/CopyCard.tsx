@@ -9,7 +9,7 @@ import { ConfirmDialog } from '@/components/bayle/overlay';
 import { DropdownMenu, header, item, sep } from '@/components/bayle/menu';
 import { SlotRow } from './SlotRow';
 import { restoreToMenu } from './menus';
-import type { PendingCopy } from './model';
+import { canCopy, type PendingCopy } from './model';
 import type { OpenCharacter } from './CharacterSheet';
 
 export interface CopyCardProps {
@@ -67,7 +67,7 @@ export function CopyCard({ copy, saves, onPlan, onOpenChar, onRemoved }: CopyCar
             return (
               <div role="listitem" key={sl.n}>
                 <SlotRow slot={sl} ref_={from} onOpen={open}
-                  menu={[item('Open', open, { icon: <Eye /> }), restoreToMenu(from, sl.character?.name ?? '', saves, onPlan)]} />
+                  menu={[item('Open', open, { icon: <Eye /> }), ...(sl.character && canCopy(sl.character) ? [restoreToMenu(from, sl.character.name, saves, onPlan)] : [])]} />
               </div>
             );
           })}

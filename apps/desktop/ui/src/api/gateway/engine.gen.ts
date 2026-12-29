@@ -3587,8 +3587,17 @@ export interface components {
             /** Encoding */
             encoding: string;
             fingerprint?: components["schemas"]["Fingerprint"] | null;
+            /** Original */
+            original?: string | null;
+            /**
+             * Original From
+             * @default
+             */
+            original_from: string;
             /** Path */
             path: string;
+            /** Previous */
+            previous?: string | null;
             /**
              * Regulation
              * @default
@@ -4590,6 +4599,11 @@ export interface components {
             loaded: boolean;
             /** Name */
             name: string;
+            /**
+             * Part Of
+             * @default
+             */
+            part_of: string;
             /** Setup */
             setup?: {
                 [key: string]: unknown;

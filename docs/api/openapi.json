@@ -1623,6 +1623,17 @@
           "profile": {
             "title": "Profile",
             "type": "string"
+          },
+          "title": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Title"
           }
         },
         "required": [
@@ -4892,6 +4903,13 @@
             "title": "Missing",
             "type": "array"
           },
+          "names": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "title": "Names",
+            "type": "object"
+          },
           "not_loaded": {
             "additionalProperties": {
               "type": "integer"
@@ -5096,6 +5114,14 @@
             "title": "Choices",
             "type": "object"
           },
+          "leave_out": {
+            "default": [],
+            "items": {
+              "type": "integer"
+            },
+            "title": "Leave Out",
+            "type": "array"
+          },
           "new_name": {
             "default": "",
             "title": "New Name",
@@ -5113,6 +5139,14 @@
           "resource": {
             "title": "Resource",
             "type": "string"
+          },
+          "settings": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "title": "Settings",
+            "type": "array"
           },
           "which": {
             "default": 0,

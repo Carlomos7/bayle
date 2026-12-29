@@ -1,6 +1,6 @@
 import type {
   ActionResult, ActivityEntry, ActivityId, AppInfo, AppStatus, BackendEvent, BuildPlan, BuildReport, ClashResolution, ConfigFile, ConfigPaste, FileFamily, ManifestDifference, OrderSuggestion, PieceHit, SetupManifest, ConfigFileId, ConfigFileRef,
-  ConfigValue, CopyId, FileDrop, Game, GameId, InstallPreview, InstallSource, LaunchMode, Me3Setup, ProfileExtras, Mod, ModFile, ModId, ModKind,
+  ConfigValue, CopyId, FileDrop, Game, GameId, InstallPreview, InstallSource, LaunchMode, SetupImportOptions, SetupImportPlan, Me3Setup, ProfileExtras, Mod, ModFile, ModId, ModKind,
   GameFolder, Leftover, Me3Update, OverhaulSetup, ProfileOptions, Profile, ProfileId, ProfileSummary, SaveCopy, SaveFile, SaveId, SetupId, Settings, SettingsPatch, SlotRef,
 } from './types';
 
@@ -72,6 +72,12 @@ export interface BayleApi {
   listAttachableConfigs(profileId: ProfileId, modId: ModId): Promise<string[]>;
   previewInstall(source: InstallSource): Promise<InstallPreview>;
   install(profileId: ProfileId, preview: InstallPreview): Promise<ActionResult>;
+  /** Another mod of the same download. */
+  previewVariant(preview: InstallPreview, variant: string): Promise<InstallPreview>;
+  /** Import a whole me3 setup from an open download. The plan writes nothing. */
+  planSetupImport(profileId: ProfileId, preview: InstallPreview, options: SetupImportOptions): Promise<SetupImportPlan>;
+  /** profileId in the result: the profile the mods are in now. */
+  importSetup(profileId: ProfileId, preview: InstallPreview, plan: SetupImportPlan): Promise<ActionResult & { profileId: ProfileId }>;
   rebuildMerged(profileId: ProfileId): Promise<ActionResult>;
 
   /* builds: the merged game data for a profile */

@@ -89,7 +89,7 @@ export function MenuBar() {
     item('Import a save file…', () => file[1]?.type === 'item' && file[1].onSelect(), { icon: <FileUp />, disabled: !supported }),
     item('Open saves page', () => setPage('saves'), { kbd: 'Ctrl 2' }),
   ];
-  const themes: [ThemeName, string][] = [['dark', 'Dark'], ['bayle', 'Bayle'], ['tarnished', 'Tarnished'], ['light', 'Light'], ['system', 'Match Windows']];
+  const themes: [ThemeName, string][] = [['bayle', 'Bayle'], ['dark', 'Dark'], ['tarnished', 'Tarnished'], ['light', 'Light'], ['system', 'Match Windows']];
   const view: MenuEntry[] = [
     ...PAGES.map((p) => item(p.label, () => setPage(p.id), { kbd: p.kbd })),
     sep,

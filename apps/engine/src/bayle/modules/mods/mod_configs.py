@@ -12,7 +12,7 @@ from __future__ import annotations
 import os
 import re
 from collections.abc import Callable, Sequence
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from pathlib import Path
 from typing import TYPE_CHECKING, Any, Literal, get_args
 
@@ -24,7 +24,7 @@ from bayle.modules.coop import ini as coop_ini
 from bayle.modules.coop import scaling as coop_scaling
 from bayle.modules.coop import share as coop_share
 from bayle.modules.launch import game_checks
-from bayle.modules.mods import configs, library, profile_edit
+from bayle.modules.mods import configs, library, profile_edit, profile_extras
 from bayle.modules.mods import service as mod_service
 from bayle.modules.mods.overhaul_install import OverhaulError
 from bayle.modules.mods.overhaul_install import own_folder as overhaul_own_folder
@@ -790,7 +790,13 @@ class ModConfigsService:
             return ModConfigsState("", ())
         if not profile or not Path(profile).is_file():
             return ModConfigsState("", ())
-        return ModConfigsState(str(profile), tuple(tree(Path(profile), loc=loc, settings=self._settings(settings))))
+        prof = Path(profile)
+        given = {configs.key_for(profile_edit.resolve(prof, r)): n for r, n in profile_extras.names(prof).items()}
+        nodes = (
+            replace(n, name=given.get(configs.key_for(n.target), n.name)) if n.kind == "native" and n.target else n
+            for n in tree(prof, loc=loc, settings=self._settings(settings))
+        )
+        return ModConfigsState(str(profile), tuple(nodes))
 
     def open(
         self,

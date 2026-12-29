@@ -5,8 +5,8 @@ import icon from '@/assets/icon64l.png';
 interface Preview { value: ThemeName; label: string; bg: string; panel: string; accent: string; text: string; split?: boolean; sigil?: boolean }
 
 const THEMES: Preview[] = [
-  { value: 'dark', label: 'Dark', bg: '#0E0E0D', panel: '#1A1A18', accent: '#F3C04A', text: '#ECE3CF' },
   { value: 'bayle', label: 'Bayle', bg: '#09090B', panel: '#18181C', accent: '#E5383B', text: '#EDEDF0', sigil: true },
+  { value: 'dark', label: 'Dark', bg: '#0E0E0D', panel: '#1A1A18', accent: '#F3C04A', text: '#ECE3CF' },
   { value: 'tarnished', label: 'Tarnished', bg: '#0C0E07', panel: '#191D0E', accent: '#F3C04A', text: '#E3E6CF' },
   { value: 'light', label: 'Light', bg: '#F4F6FA', panel: '#FFFFFF', accent: '#2457C5', text: '#1B2A44' },
   { value: 'system', label: 'Match Windows', bg: '#0E0E0D', panel: '#1A1A18', accent: '#F3C04A', text: '#ECE3CF', split: true },

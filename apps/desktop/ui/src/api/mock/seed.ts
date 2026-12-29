@@ -14,7 +14,7 @@ const TPL: Record<string, ModTemplate> = {
   'clevers-moveset': { name: "Clever's Moveset Modpack", kind: 'package', tags: [], description: 'New movesets for 40 weapons', overriddenBy: 'convergence', overriddenFiles: 3, folder: 'mods/CleversMoveset', size: '310 MB', version: '1.4', addedOn: 'Oct 2', configs: [] },
   'unlock-fps': { name: 'Unlock the FPS', kind: 'package', tags: [], description: 'Raises the frame cap', folder: 'mods/UnlockTheFPS', size: '0.1 MB', version: '2.0', addedOn: 'Aug 30', configs: ['config.toml'] },
   'grand-merchant': { name: 'Grand Merchant', kind: 'package', tags: [], description: 'One merchant who sells everything', folder: 'mods/GrandMerchant', size: '3 MB', version: '1.2', addedOn: 'yesterday', configs: [] },
-  convergence: { setupId: 'convergence', name: 'Convergence', kind: 'package', staysLast: true, tags: [{ label: 'Loads last', tone: 'vio' }], description: 'Loads last, built on top of the mods above it', folder: 'mods/Convergence', size: '1.9 GB', version: '2.3', addedOn: 'Sep 12', configs: ['Convergence.ini', 'README.md'], rebuildFile: 'regulation.bin',
+  convergence: { setupId: 'convergence', name: 'Convergence', kind: 'package', staysLast: true, tags: [{ label: 'Loads last', tone: 'vio' }], description: 'Loads last, built on top of the mods above it', folder: 'mods/Convergence', size: '1.9 GB', version: '2.3', addedOn: 'Sep 12', configs: ['Convergence.ini', 'classes.toml', 'README.md'], rebuildFile: 'regulation.bin',
     update: { version: '2.4', releasedOn: 'Oct 20', changes: [{ family: 'params', count: 212, unit: 'parameter rows' }, { family: 'text', count: 40, unit: 'text lines' }, { family: 'animations', count: 6, unit: 'animations' }], touchesPicks: 1, newClashes: 2, notes: 'Rebalances daggers and adds the Carian Needle questline.' } },
   revive: { setupId: 'revive', name: 'Nightreign Revive', kind: 'package', staysLast: true, tags: [{ label: 'Loads last', tone: 'vio' }], description: 'A co-op revive system. Loads last, built on top of the mods above it', folder: 'revive', size: '640 MB', version: '1.4', addedOn: 'today', configs: ['revive.ini'], rebuildFile: 'regulation.bin' },
   'revive-dll': { name: 'Nightreign Revive', file: 'NightreignRevive.dll', nameSource: 'install', partOfModId: 'revive', kind: 'native', partOfSetupId: 'revive', tags: [{ label: 'Loads early' }], description: 'Starts early, loads after the other natives', folder: 'revive/NightreignRevive.dll', size: '4 MB', addedOn: 'today', configs: [], native: { loadEarly: true, optional: false, initializer: { kind: 'function', value: 'ReviveInit' }, finalizer: '' } },
@@ -175,9 +175,12 @@ export const configFiles: Record<string, ConfigFile> = {
         { key: 'AutoSave', type: 'bool', value: false, default: true, help: 'Saves after every area change.' },
         { key: 'StartingClass', type: 'enum', value: 'Random', default: 'Random', options: [{ value: 'Random', label: 'Random' }, { value: 'Vagabond', label: 'Vagabond' }, { value: 'Astrologer', label: 'Astrologer' }] },
       ] },
-      { name: 'Difficulty', fields: [{ key: 'Multiplier', type: 'float', value: 1.0, default: 1.0 }] },
+      { name: 'Difficulty', label: 'Difficulty', fields: [{ key: 'Multiplier', type: 'float', value: 1.0, default: 1.0 }] },
     ],
     text: '[General]\nAutoSave = 0\nStartingClass = Random\n\n[Difficulty]\nMultiplier = 1.0\n' },
+  cls: { id: 'cls', modId: 'convergence', modName: 'Convergence', name: 'classes.toml', path: 'mods/Convergence/classes.toml', format: 'toml',
+    sections: [{ name: 'classes', label: 'Classes', fields: [{ key: 'extra_classes', type: 'bool', value: true, default: true }, { key: 'starting_runes', type: 'int', value: 500, default: 0 }] }],
+    text: '[classes]\nextra_classes = true\nstarting_runes = 500\n' },
   md: { id: 'md', modId: 'convergence', modName: 'Convergence', name: 'README.md', path: 'mods/Convergence/README.md', format: 'markdown',
     text: '# Convergence 2.3\n\nThank you for downloading The Convergence.\n\nInstall with me3 and set it as an overhaul; this launcher does that for you.\n\n## Known issues\n\n- regulation.bin must be rebuilt after changing any other parameter pack.\n' },
   toml: { id: 'toml', modId: 'unlock-fps', modName: 'Unlock the FPS', name: 'config.toml', path: 'mods/UnlockTheFPS/config.toml', format: 'toml',
@@ -189,7 +192,7 @@ export const configFiles: Record<string, ConfigFile> = {
     text: '[GAMEPLAY]\npassword = nightlord\n' },
 };
 /** Which config file id a mod's attached file name maps to. Unknown files get a generated text file. */
-export const configIdByName: Record<string, string> = { 'ersc_settings.ini': 'coop', 'Convergence.ini': 'ini', 'README.md': 'md', 'config.toml': 'toml', 'launcher.txt': 'txt', 'nrsc_settings.ini': 'nrsc' };
+export const configIdByName: Record<string, string> = { 'ersc_settings.ini': 'coop', 'Convergence.ini': 'ini', 'README.md': 'md', 'config.toml': 'toml', 'classes.toml': 'cls', 'launcher.txt': 'txt', 'nrsc_settings.ini': 'nrsc' };
 
 /* ------------------------------------------------------------------ overhaul setups */
 
@@ -236,7 +239,7 @@ export const defaultSettings: Settings = {
   },
   launch: { autoRebuild: true, useMe3File: false, bootBoost: true, showLogos: false, diagnostics: false, closeLeftoversBefore: true, closeLeftoversAfter: true, warnLeftovers: true, offlineSkipOverhaul: false, offlineStartSteam: true, offlineSkipConfirm: false },
   saves: { repairAfterQuit: { er: true, nr: true }, backupBeforeLaunch: false, keepCopies: 10, keepDays: 30 },
-  appearance: { theme: 'dark', effects: 'full', density: 'comfortable' },
+  appearance: { theme: 'bayle', effects: 'full', density: 'comfortable' },
   updates: { channel: 'stable', checkOnStart: true, me3Notices: true },
   logs: { keepDays: 30 },
 };

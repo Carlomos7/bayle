@@ -23,7 +23,7 @@ from bayle.adapters.system import logging as run_logging
 from bayle.adapters.system.threads import assert_not_ui_thread
 from bayle.errors import OperationError
 from bayle.modules.games.locate import Locations
-from bayle.modules.mods import mod_configs, profile_mods
+from bayle.modules.mods import mod_configs, profile_import, profile_mods
 from bayle.modules.mods import service as mod_service
 from bayle.modules.mods.mod_configs import SetupValues, logged, stamp
 from bayle.work.jobs import JobManager
@@ -260,10 +260,13 @@ class ModInstallService:
             plan = mod_service.plan_mod_install(prof, src, loc=loc)
         except Exception as e:  # an archive that can't be read
             raise OperationError("unreadable", str(e), {"name": src.name}) from e
-        if plan.get("error"):
+        # a whole me3 setup can be imported even when no single mod in it can be installed
+        plan["setups"] = profile_import.setups(Path(plan["unpacked"]), prof, loc.game.key)
+        if plan.get("error") and not plan["setups"]:
             drop_staging(plan)
             raise OperationError("not_installable", str(plan["error"]), {"name": src.name})
-        if plan.get("in_place") and plan.get("already_listed") and len(plan["already_listed"]) == len(plan["entries"]):
+        listed = plan.get("in_place") and plan.get("already_listed")
+        if listed and not plan["setups"] and len(plan["already_listed"]) == len(plan["entries"]):
             drop_staging(plan)
             raise OperationError("already_listed", plan["name"], {"name": plan["name"]})
         state = _Open(plan, prof, mod_service.overhaul_preview_on(loc))

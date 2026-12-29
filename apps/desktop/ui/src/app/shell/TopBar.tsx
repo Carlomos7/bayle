@@ -16,9 +16,9 @@ import { cn } from '@/lib/utils';
 import { resolveTheme } from '../theme';
 
 const MODES: { mode: LaunchMode; name: string; hint: string }[] = [
-  { mode: 'Profile', name: 'With mods', hint: 'Anti-cheat off. Your mods and Seamless Co-op.' },
-  { mode: 'Offline', name: 'With mods, offline', hint: 'Anti-cheat off. No co-op or online play, standard save.' },
-  { mode: 'Vanilla', name: 'Without mods', hint: 'Anti-cheat on. The normal game, safe for the official servers.' },
+  { mode: 'Profile', name: 'Modded', hint: 'Anti-cheat off. Your mods and Seamless Co-op.' },
+  { mode: 'Offline', name: 'Modded Offline', hint: 'Anti-cheat off. No co-op or online play, standard save.' },
+  { mode: 'Vanilla', name: 'Vanilla', hint: 'Anti-cheat on. The normal game, safe for the official servers.' },
 ];
 
 function LaunchButton() {

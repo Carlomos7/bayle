@@ -54,6 +54,9 @@ interface Listed { ref: ConfigFileRef; node: EngineConfigNode; file: EngineConfi
 /** The name the player knows the mod by: Seamless Co-op for its DLL, and no .dll at the end. */
 const modName = (n: EngineConfigNode) => (n.kind === 'seamless' ? 'Seamless Co-op' : n.name.replace(/\.dll$/i, ''));
 
+/** Papers that come with a mod, not settings: licenses, notices, credits. */
+const PAPERS = /licen[cs]e|notice|copying|credits|changelog/i;
+
 export function listedFiles(state: EngineConfigState): Listed[] {
   const overhaul = state.nodes.find((n) => n.kind === 'overhaul');
   const known = overhaul?.files.some((f) => f.how === 'found'); // the overhaul says which files are the player's
@@ -73,7 +76,7 @@ export function listedFiles(state: EngineConfigState): Listed[] {
       if (!node.enabled) ref.off = true;
       if (file.how === 'attached') ref.attached = true;
       const form = file.kind === 'form' || file.kind === 'seamless';
-      const mine = file.how === 'attached' || (form && !(owner && known)) || (file.kind === 'text' && !hasForm && node.kind === 'native' && !(owner && known));
+      const mine = file.how === 'attached' || (form && !(owner && known)) || (file.kind === 'text' && !hasForm && !PAPERS.test(ref.name) && node.kind === 'native' && !(owner && known));
       if (!isSetup && !mine) ref.extra = true;
       return { ref, node, file };
     });

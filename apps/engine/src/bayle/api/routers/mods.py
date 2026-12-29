@@ -582,12 +582,13 @@ class ExtraRef(ProfileRef):
 class ExtraParams(ExtraRef):
     note: str | None = None  # null leaves it; "" removes it
     before_play: bool | None = None
+    title: str | None = None  # the name shown for a DLL; "" goes back to its file name
 
 
 @router.post("/set_extra", name="mods_set_extra")
 def set_extra(m: Mods, p: ExtraParams) -> Extras:
     """Errors: not_found, stale, not_saved."""
-    m.set_extra(p.profile, p.index, p.expect, p.note, p.before_play)
+    m.set_extra(p.profile, p.index, p.expect, p.note, p.before_play, p.title)
     return Extras(**m.extras(p.profile))
 
 

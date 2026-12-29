@@ -130,6 +130,11 @@ export function modsApi(gateway: Gateway, pickers: Pickers): Partial<BayleApi> {
     async updateMod(profileId, modId, patch) {
       // staysLast is derived by the engine (mods_fix_order restores it), so it is never sent.
       const row = await rowOf(gateway, profileId, modId);
+      if (patch.name !== undefined && row.kind === 'native') {
+        // A DLL is shown by a name, not by its folder: only what Bayle calls it changes.
+        await guarded(profileId, () => call(OPS.setExtra, { profile: profileId, index: row.index, expect: row.name, title: patch.name }));
+        return { message: patch.name ? `Named ${row.name} ${patch.name}` : `${row.name} goes by its file name again` };
+      }
       if (patch.name !== undefined) {
         const ref = { profile: profileId, index: row.index, name: patch.name };
         const plan = await guarded(profileId, () => call<S['RenamePreview']>(OPS.renamePreview, ref));

@@ -23,7 +23,7 @@ export function FilesTab({ mod: m, files }: { mod: Mod; files: ModFile[] | undef
       <div className="flex items-center justify-between gap-2 rounded-lg border border-line2 bg-panel py-1.5 pr-1.5 pl-3">
         <span className="flex min-w-0 items-center gap-2 font-mono text-xs"><FolderOpen className="size-3.5 shrink-0 text-accent" /><span className="truncate" title={dir}>{dir}</span></span>
         <span className="flex shrink-0 gap-1">
-          <Button size="sm" variant="ghost" onClick={() => c.askRename(m.id)}>Rename</Button>
+          {m.kind === 'package' && <Button size="sm" variant="ghost" onClick={() => c.askRename(m.id)}>Rename</Button>}
           <Button size="sm" icon={<FolderOpen />} disabled={!!m.missing} onClick={() => c.showInFolder(m)}>Open folder</Button>
         </span>
       </div>

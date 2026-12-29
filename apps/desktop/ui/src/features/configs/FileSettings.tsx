@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { ExternalLink, FileWarning, FolderOpen, History, MoreHorizontal, RotateCcw, Unlink } from 'lucide-react';
+import { ExternalLink, FileCog, FileText, FileWarning, FolderOpen, History, MoreHorizontal, RotateCcw, Unlink } from 'lucide-react';
 import type { ConfigFile, ConfigValue } from '@/api';
 import { useAction, useCall } from '@/data/hooks';
 import { Button } from '@/components/ui/button';
@@ -17,14 +17,14 @@ export interface FileSettingsProps {
   /** The file as it is now. A draft keeps the version it was started on until it is saved or reloaded. */
   file: ConfigFile;
   attached: boolean;
-  /** Name the file: the mod has more than one. */
-  titled: boolean;
+  /** Which of the mod's files this is ("File 2 of 3"), when it has more than one. */
+  place?: string;
   /** Tells the page about this file's draft (one Save covers the whole mod). */
   onDraft: (fileId: string, draft: Pick<ConfigDraft, 'count' | 'valid' | 'change' | 'discard'> | null) => void;
 }
 
 /** One settings file, as settings or as text. */
-export function FileSettings({ profileId, file: latest, attached, titled, onDraft }: FileSettingsProps) {
+export function FileSettings({ profileId, file: latest, attached, place, onDraft }: FileSettingsProps) {
   const call = useCall();
   const { run } = useAction();
   const [file, setFile] = useState(latest);
@@ -44,6 +44,7 @@ export function FileSettings({ profileId, file: latest, attached, titled, onDraf
   const formDirty = draft.count > (draft.textEdited ? 1 : 0);
   const lockReason = formDirty ? 'Save or discard the changes first' : draft.textEdited ? 'Save or discard the text changes first' : undefined;
   const folder = file.path.replace(/[\\/][^\\/]*$/, '');
+  const count = (file.sections ?? []).reduce((n, s) => n + s.fields.length, 0);
 
   const setAll = (values: Record<string, ConfigValue>) => file.sections?.forEach((s) => s.fields.forEach((f) => {
     const v = values[fieldKey(s.name, f.key)];
@@ -55,9 +56,13 @@ export function FileSettings({ profileId, file: latest, attached, titled, onDraf
   const back = () => (showText ? draft.setText(file.previous!.text) : setAll(file.previous!.values));
 
   return (
-    <section aria-label={file.name}>
-      <div className="flex items-center gap-3 border-b border-line pb-2">
-        <span className={cn('min-w-0 flex-1 truncate font-mono text-xs', titled ? 'text-t2' : 'text-t4')} title={file.path}>{file.name}</span>
+    <section aria-label={file.name} className="rounded-lg border border-line2">
+      <div className="flex items-center gap-3 rounded-t-lg border-b border-line2 bg-panel py-2.5 pr-3 pl-4">
+        <span className="grid size-8 shrink-0 place-items-center rounded-md bg-t1/6 text-t2 [&_svg]:size-4" aria-hidden>{textOnly ? <FileText /> : <FileCog />}</span>
+        <div className="min-w-0 flex-1" title={file.path}>
+          <h3 className="m-0 truncate font-mono text-section font-semibold text-t1">{file.name}</h3>
+          <div className="truncate text-xs text-t3">{[place, count ? plural(count, 'setting') : textOnly ? 'text file' : '', `in ${folder.split(/[\\/]/).pop()}`].filter(Boolean).join(' · ')}</div>
+        </div>
         {!textOnly && (
           <label className={cn('flex items-center gap-2 text-xs text-t2', lockReason ? 'cursor-not-allowed' : 'cursor-pointer hover:text-t1')} title={lockReason}>
             Edit as text
@@ -82,7 +87,7 @@ export function FileSettings({ profileId, file: latest, attached, titled, onDraf
         </Notice>
       )}
 
-      <div className="pt-4">
+      <div className="px-4 pt-4 pb-3">
         {isMarkdown(file) && !mdEdit ? <MarkdownView text={draft.text} />
           : showText ? <TextEditor value={draft.text} onChange={draft.setText} label={`${file.name} as text`} />
           : (
@@ -90,9 +95,9 @@ export function FileSettings({ profileId, file: latest, attached, titled, onDraf
               {file.sections?.map((s) => (
                 <div key={s.name}>
                   {s.label && (
-                    <h3 className="m-0 flex items-center gap-3 text-section font-semibold text-t1 after:h-px after:flex-1 after:bg-line2">
+                    <h4 className="m-0 flex items-center gap-3 text-body font-semibold text-t1 after:h-px after:flex-1 after:bg-line2">
                       {s.label}<span className="text-xs font-normal text-t3">{plural(s.fields.length, 'setting')}</span>
-                    </h3>
+                    </h4>
                   )}
                   {s.note && <p className="m-0 mt-1 text-xs text-t3">{s.note}</p>}
                   {file.presets && s.note && (

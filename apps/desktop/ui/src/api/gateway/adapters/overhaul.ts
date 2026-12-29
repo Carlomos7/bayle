@@ -23,6 +23,7 @@ import type { FileAction, Leftover, OverhaulSetup, Recipe } from '../../types';
 import type { components } from '../engine.gen';
 import type { Gateway } from '../hub';
 import { GatewayError } from '../transport';
+import { plural } from '@/lib/utils';
 import { baseName, bytes, forget, runJob, said } from './modsCommon';
 import type { Held } from './modInstall';
 
@@ -50,7 +51,8 @@ type S = components['schemas'];
 interface EngineNative { file: string; load_early: boolean; initializer: string | null; after_others: boolean; load?: boolean }
 interface EngineFile { file: string; kind: string; action: string; choices: string[]; target: string }
 interface EngineText { file: string; table: string; tables?: string[] }
-interface EngineSetup { config: { id: string; label: string; basic?: { version?: string | null } | null }; verified: boolean; level: string; folder: string | null; path: string | null; sha: string | null }
+interface EngineBuild { steps: { do: string }[]; install?: { natives?: { file: string; load_early?: boolean | null }[] } | null }
+interface EngineSetup { config: { id: string; label: string; basic?: { version?: string | null } | null; builds?: EngineBuild[] }; verified: boolean; level: string; folder: string | null; path: string | null; sha: string | null }
 interface EngineForm extends Omit<S['OverhaulForm'], 'setup' | 'choices'> { setup: EngineSetup; choices: { natives: EngineNative[]; files: EngineFile[]; texts: EngineText[] } }
 interface EnginePreview extends Omit<S['OverhaulPreview'], 'natives' | 'files' | 'texts'> { natives: EngineNative[]; files: EngineFile[]; texts: EngineText[] }
 type EngineLeftover = S['LeftoverFolder'];
@@ -122,6 +124,24 @@ function toSetup(id: string, name: string, version: string, folder: string, form
   return setup;
 }
 
+/** What each kind of recipe step does, for a recipe that has no form. */
+const STEP: Record<string, (n: number) => string> = {
+  copy_tree: (n) => `Copies ${plural(n, 'folder')} of the mod's own files`,
+  copy: (n) => `Copies ${plural(n, 'single file')}`,
+  config: (n) => `Keeps your changes to ${plural(n, 'settings file')} when the mod updates`,
+  params: () => "Combines its game rules with your other mods'",
+  merge: (n) => `Merges ${plural(n, 'game file')} with your other mods`,
+  text: (n) => `Adds its menu text to ${plural(n, 'file')}`,
+  hook: (n) => `Adds its scripts to ${plural(n, 'file')}`,
+  remove: (n) => `Leaves out ${plural(n, 'file')} it does not need`,
+};
+
+function recipeSteps(builds: EngineBuild[]): string[] {
+  const n = new Map<string, number>();
+  builds.forEach((b) => b.steps.forEach((s) => n.set(s.do, (n.get(s.do) ?? 0) + 1)));
+  return [...n].flatMap(([kind, count]) => (STEP[kind] ? [STEP[kind](count)] : []));
+}
+
 /* ------------------------------------------------------------------ the adapter */
 
 /** downloads: the install dialog's open installs (modInstall.ts), by source path. */
@@ -164,8 +184,13 @@ export function overhaulApi(gateway: Gateway, downloads: Map<string, Held>): Par
       const f = await call<EngineForm>(OP.form, { profile: profileId });
       const { path, sha, config } = f.setup;
       if (!path || !sha) throw refuse('not_found', 'This profile has no saved overhaul setup.');
-      // A hand-written setup has no form to show, and saving the form would replace what it says.
-      if (f.setup.level !== 'basic') throw refuse('advanced_setup', `${config.label} was written by hand. Edit it as text on Mod Configs.`);
+      // No form for these, and saving one would replace what the recipe says: show what it does. Not kept in `read`, so a save is refused.
+      if (f.setup.level !== 'basic') {
+        const builds = config.builds ?? [];
+        const loads = builds.flatMap((b) => b.install?.natives ?? []).map((x) => `Loads ${baseName(x.file)}${x.load_early ? ' early' : ''}`);
+        const s = toSetup(id, config.label, '', '', { natives: [], files: [], texts: [] }, true, { source: f.setup.verified ? 'bundled' : 'yours', forVersion: '', base: 'unknown', check: 'match' });
+        return { ...s, readOnly: true, plan: [...recipeSteps(builds), ...loads] };
+      }
       return ofForm(id, profileId, f, { edit: { path, sha, overhaulId: config.id } }, config.label);
     },
 

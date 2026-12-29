@@ -56,6 +56,19 @@ export function ReviewStep({ draft, mode, profileName, users }: { draft: Draft; 
   const loaded = draft.dlls.filter((d) => d.load !== false);
   const natives = loaded.map((d) => `${d.name}${d.loadEarly ? ', starts early' : ''}${d.loadAfterOthers ? ', after the other natives' : ''}`).join('; ');
 
+  if (draft.readOnly) {
+    return (
+      <div className="flex flex-col gap-3">
+        <p className="m-0 text-ui text-t2">
+          {draft.recipe?.source === 'bundled' ? `Bayle ships this recipe and keeps it working with ${draft.name}, so there is nothing to change here.` : 'This recipe was written by hand, so Bayle has no form for it.'} This is what it does each time Bayle builds your mods:
+        </p>
+        <ul className="m-0 list-none overflow-hidden rounded-lg border border-line2 bg-panel p-0">
+          {draft.plan?.map((line) => <Item key={line} icon={<BookCheck />} title={line} />)}
+        </ul>
+      </div>
+    );
+  }
+
   return (
     <div className="flex flex-col gap-3">
       {mode === 'install' && (

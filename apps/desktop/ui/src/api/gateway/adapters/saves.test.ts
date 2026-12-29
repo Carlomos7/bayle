@@ -5,7 +5,7 @@ import { GatewayError } from '../transport';
 import { createGateway } from '../hub';
 import { createGatewayApi } from '../gatewayApi';
 import { fakeTransport, flush } from '../fakeTransport.test-util';
-import type { SaveCopy } from '../../types';
+import type { SaveCopy, SaveFile } from '../../types';
 
 beforeEach(() => resetEngineState());
 afterEach(() => resetEngineState());
@@ -52,10 +52,11 @@ const info = (over: Record<string, unknown> = {}) => ({
 
 describe('saves adapter: reads', () => {
   it('lists live saves with path ids and ten slots', async () => {
-    const { api, asked } = await engine({ saves: () => ({ infos: [info({ needs_repair: true })], libraries: {}, backups: [] }) });
-    const s = (await api.listSaves('eldenring'))[0]!;
+    const { api, asked } = await engine({ saves: () => ({ infos: [info({ needs_repair: true }), info({ checksum_fixes: { slots: [2], ud10: false } }), info({ name: 'NR0000.sl2', needs_repair: true })], libraries: {}, backups: [] }) });
+    const [s, bad, nr] = (await api.listSaves('eldenring')) as [SaveFile, SaveFile, SaveFile];
     expect(asked()).toEqual([['saves', undefined]]);
-    expect(s).toMatchObject({ id: SAVE, fileName: 'ER0000.sl2', health: 'repair', source: 'Standard' });
+    expect(s).toMatchObject({ id: SAVE, fileName: 'ER0000.sl2', health: 'ok', source: 'Standard' }); // only save editors mind
+    expect([bad.health, nr.health]).toEqual(['repair', 'repair']);
     expect(s.slots).toHaveLength(10);
     expect(s.slots[1]).toMatchObject({ n: 2, character: { name: 'Ash', level: 45, location: 'Limgrave', runesHeld: 1200 } });
     expect(s.slots[2]).toEqual({ n: 3, problem: 'A layout Bayle cannot read.' });

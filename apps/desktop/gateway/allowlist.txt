@@ -160,3 +160,18 @@ mods_files
 
 # the Overhaul sheet: which profiles a saved setup reaches
 mod_configs_setup_users
+
+# the Game folder page
+games_folder
+
+# me3 updates and its boot boost cache
+settings_me3_update
+settings_update_me3
+settings_clear_boot_cache
+
+# the Mods page: renaming a mod, the profile as text and its me3 settings
+mods_rename_start
+mods_text
+mods_save_text
+mods_settings
+mods_set_setting

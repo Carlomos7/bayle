@@ -132,6 +132,17 @@ function slotsOf(chars: EngineCharacter[], unreadable: EngineUnreadable[] = []):
   });
 }
 
+const NIGHTREIGN_SAVE = /^NR0000\./i;
+
+/** What Repair fixes: loading problems, checksums and Nightreign's signed section. Elden Ring's `needs_repair` alone
+ *  only matters to save editors (the game loads such a save), so it is no reason to flag one. */
+const repairKeys = (i: EngineSaveInfo): (string | number)[][] => [
+  ...i.loading_plan.flatMap((p) => p.issues.map((k) => ['loading', p.slot, k])),
+  ...i.checksum_fixes.slots.map((s) => ['checksum', s]),
+  ...(i.checksum_fixes.ud10 ? [['checksum', 'ud10']] : []),
+  ...(i.needs_repair && NIGHTREIGN_SAVE.test(i.name) ? [['regulation']] : []),
+];
+
 const toSaveFile = (gameId: string, i: EngineSaveInfo): SaveFile => ({
   id: i.path,
   gameId,
@@ -139,7 +150,7 @@ const toSaveFile = (gameId: string, i: EngineSaveInfo): SaveFile => ({
   fileName: i.name,
   // shortcut: SaveInfo has no size or "used by profile"; shown empty until the engine reports them.
   size: '',
-  health: i.needs_repair ? 'repair' : 'ok',
+  health: repairKeys(i).length ? 'repair' : 'ok',
   source: i.kind,
   sourceDetail: i.error ?? `${i.kind} save, last changed ${when(i.modified)}`,
   usedBy: [],
@@ -221,13 +232,8 @@ export function savesApi(gateway: Gateway): Partial<BayleApi> {
     },
 
     async repairSave(saveId) {
-      // The repairs ticked by default in the old Check & repair page: loading fixes and checksums. The rest stays opt-in.
       const { data: info } = await call<{ data: EngineSaveInfo }>(OP.sheet, { path: saveId, slot: 1 });
-      const keys: (string | number)[][] = [
-        ...info.loading_plan.flatMap((p) => p.issues.map((k) => ['loading', p.slot, k])),
-        ...info.checksum_fixes.slots.map((s) => ['checksum', s]),
-        ...(info.checksum_fixes.ud10 ? [['checksum', 'ud10']] : []),
-      ];
+      const keys = repairKeys(info);
       if (!keys.length) throw new GatewayError({ code: 'nothing_to_repair', message: `${info.name} has nothing Bayle can repair.` });
       const { entry } = await checked<{ stamp: Stamp }>(OP.checkRepair, OP.repair, { path: saveId, keys });
       return { entry, message: `Repaired ${info.name}`, detail: 'The save was backed up first.' };

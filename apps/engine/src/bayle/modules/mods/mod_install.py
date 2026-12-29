@@ -68,7 +68,7 @@ def option_of(plan: dict) -> str:
         return "refused"
     if found:
         return "matched"
-    return "suggested" if plan.get("overhaul_hint") else "plain"
+    return "suggested" if plan.get("overhaul_hint") and plan.get("kind") == "package" else "plain"
 
 
 def plan_facts(plan: dict) -> dict[str, Any]:
@@ -114,6 +114,9 @@ class InstallChoices:
     library_choice: str = ""  # here | everywhere (a new version of a Shared mod); separate | share (identical copies)
     overhaul: bool = False
     setup: SetupValues | None = None
+    dlls: tuple[str, ...] | None = None  # the DLLs me3 loads, by their path in the mod (None: as planned)
+    early: tuple[str, ...] | None = None  # the ones that start early (None: as the author says)
+    settings: tuple[str, ...] = ()  # the author's profile settings to write into the profile, by key
 
 
 @dataclass(frozen=True)
@@ -379,7 +382,7 @@ class ModInstallService:
     def _not_ready(reason: str, **details: Any) -> OperationError:
         return OperationError("not_ready", "The install is not ready.", {"reason": reason, **details})
 
-    def _check_ready(self, plan: dict, c: InstallChoices, mode: str, overhaul_on: bool) -> None:
+    def _check_ready(self, plan: dict, c: InstallChoices, mode: str) -> None:
         """Raises not_ready (details: reason) when the install cannot go ahead."""
         if plan.get("error"):
             raise self._not_ready("plan_error")
@@ -387,8 +390,6 @@ class ModInstallService:
             raise self._not_ready("name_blank")
         if mode:
             return
-        if option_of(plan) == "refused" and overhaul_on:
-            raise self._not_ready("overhaul_refused")
         found = plan.get("library") or {}
         if plan.get("name_problem"):
             raise self._not_ready("name_problem")
@@ -409,6 +410,24 @@ class ModInstallService:
         p = dict(plan)
         contents = [] if p.get("in_place") else p.get("contents") or []
         names = [it["name"] for it in contents]
+        if c.dlls is not None or c.early is not None:
+            chosen, listed = [], {}
+            for n in p.get("natives") or []:
+                load = n["load"] if c.dlls is None else n["path"] in c.dlls
+                was = bool(n["entry"].get("load_early"))
+                early = was if c.early is None else n["path"] in c.early
+                if load:
+                    chosen.append(
+                        {
+                            **{k: v for k, v in n["entry"].items() if k != "load_early"},
+                            **({"load_early": True} if early else {}),
+                        }
+                    )
+                if n["listed"] and (not load or early != was):
+                    listed[n["listed_as"]] = early if load else None  # None: out of the profile
+            p["entries"] = [e for e in p["entries"] if e["kind"] != "native"] + chosen
+            p["listed_natives"] = listed
+        p["apply_settings"] = {s["key"]: s["value"] for s in p.get("author_settings") or [] if s["key"] in c.settings}
         p["exclude"] = [n for n in names if n in c.exclude]
         others = p.get("regulation_packages") or []
         target = p.get("merge_target") or (others[-1]["name"] if others else None)
@@ -433,7 +452,7 @@ class ModInstallService:
         if (c.name.strip(), c.id.strip(), c.variant or None) != state.planned:
             self.replan(install_id, c.name, c.id, c.variant)
         plan, mode = state.plan, self._mode(state, c.overhaul)
-        self._check_ready(plan, c, mode, state.overhaul_on)
+        self._check_ready(plan, c, mode)
         if mode:
             try:
                 mode, preview, why, _config, _folder = self._overhaul(state, c.name.strip(), c.setup, loc)

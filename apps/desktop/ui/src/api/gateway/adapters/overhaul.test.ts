@@ -196,11 +196,10 @@ describe('overhaul adapter: an overhaul download', () => {
     expect(s.recipe).toMatchObject({ check: 'mismatch', differences: ['Wrong version.'] });
 
     const hint = await engine(open('suggested'));
-    expect(await hint.api.previewInstall({ path: SRC, profileId: PROFILE })).toMatchObject({ detectedAs: 'package', setupId: 'install:i1', likelyOverhaul: true, warnings: [] });
+    expect(await hint.api.previewInstall({ path: SRC, profileId: PROFILE })).toMatchObject({ detectedAs: 'package', setupId: 'install:i1', warnings: [] });
     const plain = await engine(open('plain'));
     const asPlain = await plain.api.previewInstall({ path: SRC, profileId: PROFILE });
     expect(asPlain).toMatchObject({ detectedAs: 'package', setupId: 'install:i1' });
-    expect(asPlain.likelyOverhaul).toBeUndefined();
     const off = await engine(open('matched', false));
     expect((await off.api.previewInstall({ path: SRC, profileId: PROFILE })).detectedAs).toBe('package');
   });

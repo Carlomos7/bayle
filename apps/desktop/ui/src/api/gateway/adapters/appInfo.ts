@@ -7,13 +7,13 @@
  * version is the engine's and the data folder is empty.
  */
 import type { BayleApi } from '../../BayleApi';
-import type { AppInfo, GameTool } from '../../types';
+import type { AppInfo, GameTool, ProfileId } from '../../types';
 import type { components } from '../engine.gen';
 import type { Gateway } from '../hub';
 import { OPERATIONS } from '../protocol';
 import { runJob } from './modsCommon';
 
-const OP = { me3: 'settings_me3', me3Update: 'settings_me3_update', updateMe3: 'settings_update_me3', gameFolder: 'games_folder' } as const;
+const OP = { me3: 'settings_me3', me3Update: 'settings_me3_update', updateMe3: 'settings_update_me3', gameFolder: 'games_folder', switchTool: 'games_tool_switch', copyTool: 'games_tool_copy', restoreTool: 'games_tool_restore', installTool: 'games_tool_install', me3Setup: 'settings_me3_setup' } as const;
 
 /** games_folder's problem codes (modules/games/game_folder.py). */
 const TOOL_PROBLEMS: Record<string, string> = {
@@ -24,6 +24,8 @@ const TOOL_PROBLEMS: Record<string, string> = {
   erss_loader_missing: "ERSS's files are here, but nothing in this folder starts it.",
   two_upscalers: 'ERSS and GPC-Upscaler are both here. Only one upscaler can run at a time.',
 };
+
+const COPY_WHY: Record<string, string> = { install: 'before an install', restore: 'before a copy was put back' };
 
 const PLATFORMS: Record<string, string> = { windows: 'Windows', linux: 'Linux', macos: 'macOS' };
 
@@ -64,9 +66,30 @@ export function appInfoApi(gateway: Gateway): Partial<BayleApi> {
         tools: f.tools.map((t): GameTool => ({
           key: t.key, name: t.name, version: t.version, files: t.files,
           problems: t.problems.map((p) => TOOL_PROBLEMS[p] ?? p),
+          on: t.on,
+          canSwitch: !!t.switch,
+          binds: t.binds.map(([name, keys]) => ({ name: name!, keys: keys! })),
           ...(t.last_loaded ? { lastLoaded: new Date(t.last_loaded * 1000) } : {}),
         })),
+        copies: f.copies.map((c) => ({ id: c.id, name: c.name, made: new Date(c.made * 1000), why: COPY_WHY[c.why] ?? '', files: c.files })),
       };
+    },
+
+    async switchTool(key, on) {
+      await gateway.call(OP.switchTool, { key, on });
+      return { message: on ? 'Turned on' : 'Turned off', detail: 'It applies the next time the game starts, with or without mods.' };
+    },
+    async copyTool(key) { await gateway.call(OP.copyTool, { key }); return { message: 'Kept a copy' }; },
+    async restoreTool(id) { await gateway.call(OP.restoreTool, { id }); return { message: 'Put the copy back', detail: 'What was there before is kept as a copy too.' }; },
+    async installTool(path) {
+      const r = await gateway.call<components['schemas']['ToolInstalled']>(OP.installTool, { source: path });
+      if (r.setup) return { message: `Opened ${r.name}`, detail: 'Follow it, then press Check again. Bayle kept a copy of what was there.' };
+      return { message: `Added ${r.name} to the game folder`, detail: r.kept.length ? `Your own settings stayed: ${r.kept.join(', ')}` : undefined };
+    },
+
+    async getMe3Setup() {
+      const s = await gateway.call<components['schemas']['Me3SetupView']>(OP.me3Setup);
+      return { exe: s.exe, version: s.version, file: s.file, profiles: s.profiles.map(({ game, path, ...p }) => ({ ...p, path: path as ProfileId, gameId: game })) };
     },
 
     async checkForUpdates() {

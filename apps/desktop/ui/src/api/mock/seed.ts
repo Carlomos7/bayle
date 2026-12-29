@@ -234,7 +234,7 @@ export const defaultSettings: Settings = {
     logs: 'C:\\Users\\you\\AppData\\Local\\Carlomos7.Bayle\\logs',
     settingsFile: 'C:\\Users\\you\\AppData\\Local\\Carlomos7.Bayle\\settings.json',
   },
-  launch: { autoRebuild: true, installOverhauls: true, bootBoost: true, showLogos: false, diagnostics: false, closeLeftoversBefore: true, closeLeftoversAfter: true, warnLeftovers: true, offlineSkipOverhaul: false, offlineStartSteam: true, offlineSkipConfirm: false },
+  launch: { autoRebuild: true, useMe3File: false, bootBoost: true, showLogos: false, diagnostics: false, closeLeftoversBefore: true, closeLeftoversAfter: true, warnLeftovers: true, offlineSkipOverhaul: false, offlineStartSteam: true, offlineSkipConfirm: false },
   saves: { repairAfterQuit: { er: true, nr: true }, backupBeforeLaunch: false, keepCopies: 10, keepDays: 30 },
   appearance: { theme: 'dark', effects: 'full', density: 'comfortable' },
   updates: { channel: 'stable', checkOnStart: true, me3Notices: true },

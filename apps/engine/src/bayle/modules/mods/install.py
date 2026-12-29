@@ -20,6 +20,7 @@ from bayle.modules.mods import profile as profile_tools
 from bayle.modules.mods.checks import (
     ACCEPTABLE_FOLDERS,
     IGNORED_DLLS,
+    RUNTIME_DLL,
     _children,
     loose_files,
     same_folder,
@@ -93,21 +94,124 @@ def _top_dlls(root: Path) -> list[Path]:
     ]
 
 
+_SETUP_NAME = re.compile(r"install|setup|merge", re.I)
+
+
 def overhaul_hint(unpacked: Path, root: Path) -> dict | None:
-    """Why a download probably needs an overhaul setup (a hint, never a decision): {reason, file} with reason
-    "installer" (it ships its own installer), "profile" (it ships a .me3) or "regulation_with_dlls"; None otherwise."""
+    """Why a download with game files may be an overhaul (a note for the player, never a decision): {reason, file} with
+    reason "installer" (it ships a script named like one) or "regulation_with_dlls"; None otherwise. A script with any
+    other name, or an example .me3, says nothing: ordinary mods ship both."""
     unpacked, root = Path(unpacked), Path(root)
-    files = sorted(p for p in unpacked.rglob("*") if p.is_file())
-    for reason, hit in (
-        ("installer", lambda p: p.suffix.lower() in INSTALLER_SUFFIXES),
-        ("profile", lambda p: p.suffix.lower() == ".me3"),
-    ):
-        found = next((p for p in files if hit(p)), None)
-        if found is not None:
-            return {"reason": reason, "file": found.relative_to(unpacked).as_posix()}
+    if detect_kind(root) != "package":
+        return None
+    for p in sorted(p for p in unpacked.rglob("*") if p.is_file()):
+        if p.suffix.lower() in INSTALLER_SUFFIXES and _SETUP_NAME.search(p.stem):
+            return {"reason": "installer", "file": p.relative_to(unpacked).as_posix()}
     if (root / REGULATION).is_file() and _top_dlls(root):
         return {"reason": "regulation_with_dlls", "file": REGULATION}
     return None
+
+
+def shipped_profiles(unpacked: Path) -> list[Path]:
+    return sorted(p for p in Path(unpacked).rglob("*.me3") if p.is_file())
+
+
+def pick_dlls(unpacked: Path, root: Path, dlls: list[Path]) -> list[dict]:
+    """Which of a download's DLLs me3 should load: [{path (from root), load, why}]. The author's own .me3 decides when
+    it lists any of them (why "listed", "not_listed" or "author_off"); without one, a DLL in the folder of a program
+    the mod brings along (its Python, a helper .exe) or a known runtime is left out ("bundled"). When that would leave
+    nothing, all of them load."""
+    unpacked, root = Path(unpacked), Path(root)
+    listed: dict[Path, bool] = {}
+    for me3 in shipped_profiles(unpacked):
+        try:
+            shipped = [e for e in entries(me3) if e["kind"] == "native" and e.get("path")]
+        except Exception:  # an example that does not read says nothing
+            continue
+        for e in shipped:
+            parts = [x for x in re.split(r"[\\/]", e["path"]) if x not in ("", ".")]
+            exact = me3.parent.joinpath(*parts)
+            hits = [d for d in dlls if same_folder(d, exact)] or [
+                d for d in dlls if d.name.lower() == parts[-1].lower()
+            ]
+            for d in hits:
+                listed[d] = listed.get(d, False) or bool(e.get("enabled", True))
+
+    def bundled(d: Path) -> bool:
+        if RUNTIME_DLL.match(d.name):
+            return True
+        here = d.parent
+        while here != root and root in here.parents:
+            if any(c.suffix.lower() in {".exe", ".pyd"} for c in _children(here)):
+                return True
+            here = here.parent
+        return False
+
+    rows = []
+    for d in dlls:
+        if any(listed.values()):
+            load = listed.get(d, False)
+            why = "listed" if load else "author_off" if d in listed else "not_listed"
+        else:
+            load = not bundled(d)
+            why = "" if load else "bundled"
+        rows.append({"path": d.relative_to(root).as_posix(), "load": load, "why": why})
+    if rows and not any(r["load"] for r in rows):
+        rows = [{**r, "load": True, "why": ""} for r in rows]
+    return rows
+
+
+_PROGRAM = re.compile(r"^(settings?|config(uration)?|configurator)$", re.I)
+_WARNS = re.compile(
+    r"\b(offline only|only (play |use it )?offline|anti-?cheat|banned?|do not|don't|never|warning|important)\b", re.I
+)
+
+
+def settings_program(folder: Path) -> str | None:
+    """The mod's own settings window, by name (Settings.cmd, Config.exe), at the top of its folder."""
+    return next(
+        (
+            c.name
+            for c in sorted(_children(Path(folder)), key=lambda c: c.name.lower())
+            if c.is_file() and c.suffix.lower() in {".cmd", ".bat", ".exe"} and _PROGRAM.match(c.stem)
+        ),
+        None,
+    )
+
+
+def author_says(unpacked: Path, limit: int = 4) -> list[str]:
+    """The lines of the download's readme that warn about something, as written."""
+    out: list[str] = []
+    for f in sorted(Path(unpacked).rglob("*")):
+        if f.suffix.lower() not in {".txt", ".md"} or not re.match(r"(?i)(readme|install)", f.name):
+            continue
+        try:
+            text = f.read_bytes()[:65536].decode("utf-8-sig", errors="replace")
+        except OSError:
+            continue
+        for line in text.splitlines():
+            line = line.strip(" \t#*->|=")
+            if 12 <= len(line) <= 220 and _WARNS.search(line) and line not in out:
+                out.append(line)
+                if len(out) == limit:
+                    return out
+    return out
+
+
+def author_settings(profile: Path, unpacked: Path) -> list[dict]:
+    """The me3 profile settings the author's example sets differently from this profile: [{key, value, now}]. Shown to
+    the player; only the ones they tick are written. savefile is never offered: it would switch saves."""
+    now = profile_tools.read_settings(read_text(profile))
+    out: dict[str, dict] = {}
+    for me3 in shipped_profiles(unpacked):
+        try:
+            shipped = profile_tools.read_settings(read_text(me3))
+        except OSError, ValueError:
+            continue
+        for k, v in shipped.items():
+            if k != "savefile" and now.get(k) != v:
+                out.setdefault(k, {"key": k, "value": v, "now": now.get(k)})
+    return list(out.values())
 
 
 def _own_installer(folder: Path, kind: str) -> str | None:
@@ -370,22 +474,15 @@ def _plan(profile: Path, folder: Path, temp: bool, default_name: str, name, pkg_
         ident = slug(pkg_id) if pkg_id else base
         plan["id"] = ident
         plan["entries"] = [{"kind": "package", "id": ident, "path": rel(profile, plan["dest"])}]
-        plan["entries"] += [  # a mixed package's own DLLs (only those directly in it; nested ones are its files)
-            {"kind": "native", "path": rel(profile, plan["dest"] / p.name)} for p in _top_dlls(d["root"])
-        ]
+        # a mixed package's own DLLs (only those directly in it; nested ones are its files)
+        plan["natives"] = pick_dlls(folder, d["root"], _top_dlls(d["root"]))
         taken = {(e.get("id") or "").lower() for e in entries(profile) if e["kind"] == "package"}
         plan["id_taken"] = ident.lower() in taken
     else:
         plan["dest"] = _same_case(nt_root / base)
         plan["name"] = plan["dest"].name
-        plan["entries"] = [
-            {"kind": "native", "path": rel(profile, plan["dest"] / p.relative_to(d["root"]))} for p in d["dlls"]
-        ]
-    if plan.get("entries"):
-        options = native_options(profile, folder)
-        for e in plan["entries"]:
-            if e["kind"] == "native":
-                e.update(options.get(Path(e["path"]).name.lower(), {}))
+        plan["entries"] = []
+        plan["natives"] = pick_dlls(folder, d["root"], d["dlls"])
     if plan.get("dest") and Path(plan["dest"]).exists():
         plan["exists"] = True
         try:
@@ -396,7 +493,23 @@ def _plan(profile: Path, folder: Path, temp: bool, default_name: str, name, pkg_
         problem = folder_problem(Path(plan["dest"]), _deepest(d["root"]))
         if problem:
             plan["name_problem"] = problem
-    existing = {resolve(profile, e["path"]).resolve() for e in entries(profile) if e.get("path")}
+    existing = {resolve(profile, e["path"]).resolve(): e for e in entries(profile) if e.get("path")}
+    if plan.get("natives"):
+        options = native_options(profile, folder)
+        for n in plan["natives"]:
+            there = Path(plan["dest"]) / n["path"]
+            n["entry"] = {"kind": "native", "path": rel(profile, there), **options.get(there.name.lower(), {})}
+            n["listed"] = there.resolve() in existing
+            if n["listed"]:  # what the player set stays, over what the author says
+                n["listed_as"] = existing[there.resolve()]["path"]
+                n["entry"]["load_early"] = bool(existing[there.resolve()].get("load_early"))
+        if plan.get("exists") and not plan.get("in_place") and any(n["listed"] for n in plan["natives"]):
+            for n in plan["natives"]:  # an update keeps what the player loads now: a DLL they left out stays out
+                if n["listed"]:
+                    n["load"] = True
+                elif n["load"] and (Path(plan["dest"]) / n["path"]).is_file():
+                    n.update(load=False, why="left_out")
+        plan["entries"] += [n["entry"] for n in plan["natives"] if n["load"]]
     plan["already_listed"] = [
         e["path"] for e in plan.get("entries") or [] if resolve(profile, e["path"]).resolve() in existing
     ]
@@ -413,6 +526,10 @@ def _plan(profile: Path, folder: Path, temp: bool, default_name: str, name, pkg_
         plan["profiles_inside"] = [str(m.relative_to(folder)) for m in folder.rglob("*.me3")]
         plan["overhaul_hint"] = overhaul_hint(folder, d["root"])
         plan["overhaul"] = _overhaul_of(folder, loc)
+        plan["author_settings"] = author_settings(profile, folder)
+        plan["author_says"] = author_says(folder)
+        plan["settings_program"] = settings_program(d["root"])
+        plan["own_me3"] = any(p.name.lower() in {"me3.exe", "me3-launcher.exe"} for p in folder.rglob("*.exe"))
     if d["kind"] == "package" and (d["root"] / REGULATION).is_file():
         plan.update(regulation_order(profile, skip=plan.get("dest")))
         from bayle.modules.mods import rebuild as merge
@@ -610,9 +727,21 @@ def _prepare(profile: Path, plan: dict, dest: Path, in_place: bool, update: bool
         writer.add_entry(
             e["kind"], e, before=before if e["kind"] == "package" else None, after_last=after_it, deepest=deepest
         )
+    changed = bool(plan.get("apply_settings"))
+    for path, early in (plan.get("listed_natives") or {}).items():  # DLLs already in the profile the player changed
+        at = next((i["index"] for i in writer.entries() if i["kind"] == "native" and i.get("path") == path), None)
+        if at is None:
+            continue
+        changed = True
+        if early is None:
+            writer.remove_entry(at)
+        else:
+            writer.set_options(at, {"load_early": early})
+    for k, v in (plan.get("apply_settings") or {}).items():
+        writer.set_setting(k, v)
     problem = None
     bak = None
-    if added:
+    if added or changed:
         change = writer.plan(f"before installing {plan['name']}")
         bak = writer.commit(change, operation=op)
         problem = change.notes.get("order_problem")

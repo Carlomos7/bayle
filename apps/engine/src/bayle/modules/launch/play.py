@@ -11,7 +11,7 @@ import re
 import sys
 import threading
 import time
-from collections.abc import Callable
+from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
@@ -37,10 +37,11 @@ from bayle.modules.coop.scaling import (
 from bayle.modules.games import catalog as games
 from bayle.modules.games import ports as game_ports
 from bayle.modules.games.locate import Locations
-from bayle.modules.launch import game_checks, run_health
+from bayle.modules.launch import game_checks, me3_file, run_health
 from bayle.modules.mods import operations as mod_operations
 from bayle.modules.mods import profile as profile_tools
 from bayle.modules.mods import profile_edit as mod_manage
+from bayle.modules.mods import profile_extras
 from bayle.modules.mods import rebuild as mod_merge
 from bayle.modules.saves import analyze as save_analyze
 from bayle.modules.saves import fix as save_fix
@@ -331,6 +332,7 @@ PLAY_KEYS = (
     "play_show_logos",
     "play_diagnostics",
     "check_me3_updates",
+    "play_me3_file",
 )
 PLAY_DEFAULTS = {k: LauncherSettings.model_fields[k].default for k in PLAY_KEYS}  # the settings' own defaults
 
@@ -338,16 +340,27 @@ PLAY_DEFAULTS = {k: LauncherSettings.model_fields[k].default for k in PLAY_KEYS}
 FLAGS_SINCE = (0, 13, 0)  # --no-boot-boost / --show-logos / --diagnostics as used here exist from me3 0.13
 
 
-def launch_extra_args(opts: dict, version: str | None = None) -> list:
+def launch_extra_args(
+    opts: dict, version: str | None = None, file: dict | None = None, own: Sequence[str] = ()
+) -> list:
     """me3 launch flags from the Play session options. A me3 older than 0.13 (one a mod bundles, say) gets none,
-    so an unknown flag can never stop the launch; an unknown version is treated as current."""
-    args = []
-    if not opts.get("play_boot_boost", True):
-        args.append("--no-boot-boost")
-    if opts.get("play_show_logos"):
-        args.append("--show-logos")
+    so an unknown flag can never stop the launch; an unknown version is treated as current. file: what me3.toml sets
+    for the game; where it differs from Bayle's settings, Bayle's is passed so the two can't disagree (unless
+    play_me3_file leaves both to that file). own: the profile's extra options, which win over the same flag here."""
+    file, args = file or {}, []
+    if not opts.get("play_me3_file"):
+        if not opts.get("play_boot_boost", True):
+            args.append("--no-boot-boost")
+        elif file.get("boot_boost") is False:
+            args.append("--no-boot-boost=false")
+        if opts.get("play_show_logos"):
+            args.append("--show-logos")
+        elif file.get("skip_logos") is False:
+            args.append("--show-logos=false")
     if opts.get("play_diagnostics"):
         args.append("--diagnostics")
+    mine = {"--diagnostics" if a == "-d" else a.split("=")[0] for a in own}
+    args = [a for a in args if a.split("=")[0] not in mine] + list(own)
     v = ports.version_tuple(version)
     if args and v and v < FLAGS_SINCE:
         run_logging.log(
@@ -355,6 +368,12 @@ def launch_extra_args(opts: dict, version: str | None = None) -> list:
         )
         return []
     return args
+
+
+def _me3_args(launch: LaunchProfile, opts: dict) -> list:
+    me3 = launch.me3_path()
+    file = me3_file.read(me3).games.get(launch.game.key)
+    return launch_extra_args(opts, ports.me3_version(me3), file, profile_extras.me3_args(Path(launch.profile)))
 
 
 def play_options(settings: LauncherSettings | None = None) -> dict:
@@ -482,6 +501,12 @@ def _before_play(launch, loc: Locations, notice: Notice) -> run_health.Watch:
     said = run_health.game_update_notice(loc)
     if said:
         notice(said)
+    for program in profile_extras.programs_before_play(Path(launch.profile)):
+        run_logging.log(f"opening {program} before the game, as switched on for this mod")
+        try:
+            ports.open_path(program)
+        except OSError as e:
+            run_logging.log(f"warning: {program.name} did not open: {e}")
     return run_health.begin(launch.profile, loc.game.key, loc.game_exe_name())
 
 
@@ -529,7 +554,7 @@ def job_play(
             me3=launch.me3_path(),
             exe_name=loc.game_exe_name(),
             exe=launch.launch_exe(),
-            extra_args=launch_extra_args(opts, ports.me3_version(launch.me3_path())),
+            extra_args=_me3_args(launch, opts),
         )
     finally:
         done.set()
@@ -658,6 +683,10 @@ def steam_state():
     return running, signed
 
 
+def _offline_args(args: list) -> tuple:
+    return tuple(args) if any(a.startswith("--skip-steam-init") for a in args) else ("--skip-steam-init", "true", *args)
+
+
 def job_play_offline(
     launch,
     loc: Locations | None = None,
@@ -681,7 +710,7 @@ def job_play_offline(
         me3=launch.me3_path(),
         exe_name=loc.game_exe_name(),
         exe=launch.launch_exe(),
-        extra_args=("--skip-steam-init", "true", *launch_extra_args(opts, ports.me3_version(launch.me3_path()))),
+        extra_args=_offline_args(_me3_args(launch, opts)),
     )
     time.sleep(3)
     _after_play(opts, loc, watched, notice)

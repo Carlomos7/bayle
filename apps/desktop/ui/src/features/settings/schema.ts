@@ -74,6 +74,7 @@ export function buildSchema(games: Game[]): RowDef[] {
     sw('bootBoost', 'launch', 'me3 options', 'Boot boost', ['launch', 'bootBoost'], 'Starts the game faster by keeping a decrypted copy of its archive indexes. Off passes `--no-boot-boost`.'),
     sw('showLogos', 'launch', 'me3 options', 'Show intro logos', ['launch', 'showLogos'], 'me3 skips the publisher logos by default. On passes `--show-logos`.'),
     sw('diagnostics', 'launch', 'me3 options', 'Diagnostics', ['launch', 'diagnostics'], 'More detail for troubleshooting; slower start, bigger log. Passes `--diagnostics`.'),
+    sw('useMe3File', 'launch', 'me3 options', "Use me3's own settings file", ['launch', 'useMe3File'], 'Boot boost and the intro logos then follow `me3.toml`. Off: Bayle passes the choices above, so the two never disagree.', { keywords: 'me3.toml config' }),
     sw('closeBefore', 'launch', 'Leftover game processes', 'Close them before launch', ['launch', 'closeLeftoversBefore'], 'Hidden copies of the game stop Steam from starting it.'),
     sw('closeAfter', 'launch', 'Leftover game processes', 'Close them after quitting', ['launch', 'closeLeftoversAfter'], 'So Steam and Discord stop showing the game as running. Needs admin once.'),
     sw('warnLeftovers', 'launch', 'Leftover game processes', 'Warn when one is found', ['launch', 'warnLeftovers'], 'Shows a bar at the top of the window.'),

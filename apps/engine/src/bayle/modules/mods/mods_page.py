@@ -17,11 +17,12 @@ from typing import Any
 
 from bayle.adapters.system import logging as run_logging
 from bayle.errors import Busy, OperationError
+from bayle.modules import ports
 from bayle.modules.coop import service as coop_service
 from bayle.modules.games.locate import Locations
 from bayle.modules.launch import play as play_service
 from bayle.modules.mods import conflicts as mod_overview
-from bayle.modules.mods import move_in, profile_edit, profile_mods
+from bayle.modules.mods import move_in, profile_edit, profile_extras, profile_mods
 from bayle.modules.mods import order as mod_order
 from bayle.modules.mods import profile_rename_page as rename_service
 from bayle.modules.mods import service as mod_service
@@ -955,6 +956,34 @@ class ModsService:
             heap_applies=profile_mods.heap_size_applies(vals),
             heap_shown=bool(getattr(self._loc().game, "me3_heap_setting", True)),
         )
+
+    def extras(self, profile: str | Path) -> dict[str, Any]:
+        """The profile's notes, the mods with a settings window of their own and its extra me3 launch options."""
+        return profile_extras.read(self._profile(profile))
+
+    def set_extra(self, profile: str | Path, index: int, expect: str, note: str | None, before: bool | None) -> None:
+        """Raises not_found, stale, not_saved."""
+        entry = self._entry(profile, index, expect)
+        with refusing("not_saved"):
+            if note is not None:
+                profile_extras.set_note(Path(profile), entry, note)
+            if before is not None:
+                profile_extras.set_before_play(Path(profile), entry, before)
+
+    def open_mod_settings(self, profile: str | Path, index: int, expect: str) -> None:
+        """Open the mod's own settings window: a program of the mod, only ever on the player's click. Raises not_found,
+        stale."""
+        program = profile_extras.program_of(Path(profile), self._entry(profile, index, expect))
+        if program is None:
+            raise OperationError("not_found", "This mod has no settings window of its own.")
+        ports.open_path(program)
+
+    def set_me3_args(self, profile: str | Path, text: str) -> None:
+        """Raises not_found, invalid_value, not_saved."""
+        path = self._profile(profile)
+        profile_extras.split_args(text)
+        with refusing("not_saved"):
+            profile_extras.set_me3_args(path, text)
 
     def set_setting(
         self, profile: str | Path, key: str, value: int | str | None, confirmed: bool = False

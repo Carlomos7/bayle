@@ -23,7 +23,15 @@ from bayle.modules.launch import game_checks
 from bayle.modules.mods import checks as mod_checks
 from bayle.modules.mods import configs as mod_configs
 from bayle.modules.mods import conflicts as mod_overview
-from bayle.modules.mods import dll_folders, folder_check, move_in, profile_edit, profile_writer, shared_mods
+from bayle.modules.mods import (
+    dll_folders,
+    folder_check,
+    move_in,
+    profile_edit,
+    profile_extras,
+    profile_writer,
+    shared_mods,
+)
 from bayle.modules.mods import history as mod_history
 from bayle.modules.mods import install as mod_install
 from bayle.modules.mods import models as mod_models
@@ -180,7 +188,14 @@ def rename_mod(profile, index: int, new_name: str, *, loc: Locations, log: Calla
     pre = mod_rename.preview(Path(profile), index, new_name, loc=loc)
     if not pre.ok:
         raise mod_models.ModError(" ".join(pre.refusals) or "Nothing to rename.")
+    was = next((e for e in profile_entries(profile) if e["index"] == index), None)
     out = mod_rename.apply(pre, loc=loc, log=log)
+    now = next((e for e in profile_entries(out["profile"]) if e["index"] == index), None)
+    if was and now:
+        try:
+            profile_extras.renamed(Path(out["profile"]), was, now)
+        except (OSError, RuntimeError) as e:
+            log(f"warning: the mod's note was not carried over: {e}")
     run_logging.set_undo(
         {"type": "rename", "profile": out["profile"], "name": out["name"], "operation": out["operation"]}
     )

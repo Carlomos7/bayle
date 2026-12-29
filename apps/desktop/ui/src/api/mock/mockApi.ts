@@ -622,10 +622,19 @@ export function createMockApi(engine?: MockEngine): BayleApi {
     async getGameFolder() {
       await latency();
       return { folder: 'C:\\Games\\ELDEN RING\\Game', tools: [
-        { key: 'reshade', name: 'ReShade', version: '6.9.1', files: ['ReShade64.dll'], lastLoaded: new Date(), problems: [] },
-        { key: 'gpc', name: 'GPC-Upscaler', version: '1.0.38', files: ['d3d12.dll'], problems: ["GPC-Upscaler is set to load ReShade, but ReShade64.dll isn't here."] },
-      ] };
+        { key: 'reshade', name: 'ReShade', version: '6.9.1', files: ['ReShade64.dll'], lastLoaded: new Date(), problems: [], on: true, canSwitch: true, binds: [{ name: 'Overlay', keys: 'home' }] },
+        { key: 'gpc', name: 'GPC-Upscaler', version: '1.0.38', files: ['d3d12.dll'], problems: ["GPC-Upscaler is set to load ReShade, but ReShade64.dll isn't here."], on: true, canSwitch: true, binds: [] },
+      ], copies: [] };
     },
+    async switchTool(_key, on) { await latency(); return { message: on ? 'Turned on' : 'Turned off' }; },
+    async copyTool() { await latency(); return { message: 'Kept a copy' }; },
+    async restoreTool() { await latency(); return { message: 'Put the copy back' }; },
+    async installTool() { await latency(); return { message: 'Added ERSS to the game folder' }; },
+    async getMe3Setup() { await latency(); return { exe: 'C:\\me3\\me3.exe', version: '0.14.0', file: { path: null, problem: '', games: {} }, profiles: db.profiles.map((p) => ({ path: p.id, name: p.name, gameId: p.gameId, mods: p.mods.length, problem: '' })) }; },
+    async getProfileExtras() { await latency(); return { mods: {}, me3Args: '' }; },
+    async setModExtra() { await latency(); return { message: 'Saved' }; },
+    async openModSettings() { await latency(); return { message: 'Opened its settings' }; },
+    async setMe3Args() { await latency(); return { message: 'Saved the launch options' }; },
     async modFolderName(pid, modId) { await latency(); return profile(pid).mods.find((m) => m.id === modId)?.folder.split('\\').pop() ?? ''; },
     async getProfileText(pid) { await latency(); return { text: `profileVersion = "v1"\n\n# ${profile(pid).name}\n`, crlf: false }; },
     async saveProfileText(pid) { await latency(); return { message: `Saved ${profile(pid).name}` }; },

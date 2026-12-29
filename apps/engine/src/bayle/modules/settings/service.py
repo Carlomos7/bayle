@@ -14,9 +14,11 @@ from pydantic import BaseModel
 
 from bayle.errors import OperationError
 from bayle.modules import ports
-from bayle.modules.games.catalog import ELDEN_RING
+from bayle.modules.games.catalog import ELDEN_RING, GAMES
 from bayle.modules.games.locate import PATH_SETTINGS, Locations, saves_dir_problem
+from bayle.modules.launch import me3_file
 from bayle.modules.launch import play as play_service
+from bayle.modules.mods import profile_edit
 from bayle.modules.mods import service as mod_service
 from bayle.modules.ports import (
     data_dir,
@@ -240,10 +242,10 @@ def folder(kind: str, loc, make: bool = False) -> Path | None:
 # the on/off settings, in the order the page shows them (their words are the Qt page's)
 SWITCH_KEYS = (
     "play_update_merge",
-    "overhaul_install",
     "play_boot_boost",
     "play_show_logos",
     "play_diagnostics",
+    "play_me3_file",
     "play_backup_before",
     "play_clear_before",
     "play_repair_after",
@@ -316,6 +318,25 @@ class RelocateFacts:
 
 
 @dataclass(frozen=True)
+class FoundProfile:
+    path: str
+    name: str
+    game: str  # its key
+    mods: int
+    problem: str  # why it does not read, else ""
+
+
+@dataclass(frozen=True)
+class Me3Setup:
+    """The me3 on this PC and what the player already has in it."""
+
+    exe: str | None
+    version: str | None
+    file: me3_file.Me3File
+    profiles: tuple[FoundProfile, ...]
+
+
+@dataclass(frozen=True)
 class Me3Update:
     version: str | None  # installed; None: not found
     latest: str | None
@@ -371,6 +392,20 @@ class SettingsService:
         """The installed me3's version (asks the program, so it is not part of page()); None when it is not found."""
         loc = self._where()[1]
         return me3_version(loc.me3_exe() if loc is not None else None)
+
+    def me3_setup(self) -> Me3Setup:
+        """me3, its settings file and every profile it has for a game Bayle supports. Reads only."""
+        loc = self._where()[1] or Locations.from_settings(load_settings(), ELDEN_RING)
+        me3 = loc.me3_exe()
+        found = []
+        for game in (g for g in GAMES if g.ready):
+            for p in loc.me3_profiles(game):
+                try:
+                    mods, problem = len(profile_edit.entries(p)), ""
+                except Exception as e:  # one broken profile must not hide the others
+                    mods, problem = 0, str(e)
+                found.append(FoundProfile(str(p), p.stem, game.key, mods, problem))
+        return Me3Setup(str(me3) if me3 else None, me3_version(me3), me3_file.read(me3), tuple(found))
 
     def me3_update(self) -> Me3Update:
         """The newest me3 (asked at most once an hour, kept in the settings); checked False: it could not be asked."""

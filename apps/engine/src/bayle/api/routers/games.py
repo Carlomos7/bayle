@@ -38,10 +38,24 @@ class GameTool(Result):
     problems: list[str]  # reshade_proxy_with_gpc | reshade_off_in_gpc | reshade_nothing_loads_it |
     # reshade_missing_for_gpc | erss_loader_missing | two_upscalers
 
+    on: bool
+    switch: str  # what switching it changes: its loader, "gpc" (GPC-Upscaler starts it), "" (it can't be switched)
+    binds: list[tuple[str, str]]  # (what it does, "ctrl+home")
+
+
+class ToolCopy(Result):
+    id: str
+    key: str
+    name: str
+    made: float  # seconds since 1970
+    why: str  # copy | install | restore
+    files: int
+
 
 class GameFolder(Result):
     folder: str
     tools: list[GameTool]
+    copies: list[ToolCopy]  # newest first
 
 
 @router.get("/folder", name="games_folder")
@@ -50,8 +64,61 @@ def folder(s: Launch, _q: Annotated[NoParams, Query()]) -> GameFolder:
     path, tools = s.game_folder()
     return GameFolder(
         folder=path,
-        tools=[GameTool(**{**vars(t), "files": list(t.files), "problems": list(t.problems)}) for t in tools],
+        tools=[
+            GameTool(**{**vars(t), "files": list(t.files), "problems": list(t.problems), "binds": list(t.binds)})
+            for t in tools
+        ],
+        copies=[ToolCopy(**vars(c)) for c in s.tool_copies()],
     )
+
+
+class ToolRef(Params):
+    key: str  # reshade | erss | gpc
+
+
+class SwitchTool(ToolRef):
+    on: bool
+
+
+class CopyRef(Params):
+    id: str
+
+
+class ToolSource(Params):
+    source: str  # an archive, a folder, or the tool's own installer (.exe) the player picked
+
+
+class ToolInstalled(Result):
+    name: str
+    kept: list[str]  # the player's settings files, left as they were
+    setup: bool  # its own installer was opened; the player follows it
+
+
+@router.post("/tool_switch", name="games_tool_switch")
+def tool_switch(s: Launch, p: SwitchTool) -> GameFolder:
+    """Errors: not_found, cannot_switch, name_taken, write_failed, busy, not_installed."""
+    s.switch_tool(p.key, p.on)
+    return folder(s, NoParams())
+
+
+@router.post("/tool_copy", name="games_tool_copy")
+def tool_copy(s: Launch, p: ToolRef) -> GameFolder:
+    """Keep a copy of the tool's files in Bayle's data folder."""
+    s.copy_tool(p.key)
+    return folder(s, NoParams())
+
+
+@router.post("/tool_restore", name="games_tool_restore")
+def tool_restore(s: Launch, p: CopyRef) -> GameFolder:
+    """Put a copy back; what is there now is copied first. Errors: not_found, copy_damaged, write_failed, busy."""
+    s.restore_tool(p.id)
+    return folder(s, NoParams())
+
+
+@router.post("/tool_install", name="games_tool_install")
+def tool_install(s: Launch, p: ToolSource) -> ToolInstalled:
+    """Errors: not_found, not_a_tool, touches_game, name_taken, install_failed, write_failed, busy."""
+    return ToolInstalled(**s.install_tool(p.source))
 
 
 class SelectGameParams(Params):

@@ -8,15 +8,15 @@ import type { ConfigField, ConfigSection, ConfigValue } from '../../types';
 import { plainName, sectionName } from './configWords';
 
 /** Where a form field lives in the file, kept so a saved `section.key` can be sent back as (section, key). */
-export interface FieldSpot { section: string; key: string; type: ConfigField['type']; raw: string }
+export interface FieldSpot { section: string; key: string; type: ConfigField['type']; raw: string; /** JSON only: where the value's characters are. */ at?: [number, number] }
 
 export interface ParsedForm { sections: ConfigSection[]; spots: Map<string, FieldSpot> }
 
-export type FormLang = 'ini' | 'toml';
+export type FormLang = 'ini' | 'toml' | 'json';
 
 export const langOf = (name: string): FormLang | undefined => {
   const ext = name.includes('.') ? name.slice(name.lastIndexOf('.') + 1).toLowerCase() : '';
-  return ext === 'ini' || ext === 'cfg' || ext === 'conf' ? 'ini' : ext === 'toml' ? 'toml' : undefined;
+  return ext === 'ini' || ext === 'cfg' || ext === 'conf' ? 'ini' : ext === 'toml' || ext === 'json' ? ext : undefined;
 };
 
 const YES = ['1', 'true', 'on', 'yes'];
@@ -33,7 +33,7 @@ const DEFAULT = /\bdefault(?:\s+is|\s*[:=])\s*([^\s,;)]+)/i;
 
 export const fieldKey = (section: string, key: string) => `${section}.${key}`;
 
-interface Raw { section: string; key: string; value: string; desc: string; kind: string; choices?: [number | string, string][]; def?: string; readonly: boolean }
+interface Raw { section: string; key: string; value: string; desc: string; kind: string; choices?: [number | string, string][]; def?: string; readonly: boolean; at?: [number, number] }
 
 function defaultOf(desc: string): string | undefined {
   const m = DEFAULT.exec(desc);
@@ -149,6 +149,46 @@ function parseToml(text: string): Raw[] {
   return out;
 }
 
+/* ------------------------------------------------------------------ JSON */
+
+/** Switches, numbers and words of a JSON file, nested objects as sections. Lists are left to Edit as text. */
+function parseJson(text: string): Raw[] {
+  try { JSON.parse(text); } catch { return []; }
+  const out: Raw[] = [];
+  let i = 0;
+  const space = () => { while (/\s|\uFEFF/.test(text[i] ?? '')) i++; };
+  const string = () => { const from = i++; while (text[i] !== '"') i += text[i] === '\\' ? 2 : 1; return JSON.parse(text.slice(from, ++i)) as string; };
+  const value = (path: string[], listed: boolean) => {
+    space();
+    const from = i, c = text[i]!;
+    if (c === '{' || c === '[') {
+      const end = c === '{' ? '}' : ']';
+      i++;
+      for (space(); text[i] !== end; space()) {
+        if (text[i] === ',') { i++; continue; }
+        let key = '';
+        if (c === '{') { key = string(); space(); i++; }
+        value([...path, key], listed || c === '[');
+      }
+      i++;
+      return;
+    }
+    const word = c === '"' ? string() : (/^[^\s,\]}]+/.exec(text.slice(i))![0]);
+    if (c !== '"') i += word.length;
+    if (listed || !path.length || word === 'null') return;
+    const kind = c === '"' ? 'text' : word === 'true' || word === 'false' ? 'bool' : /^-?\d+$/.test(word) ? 'int' : 'float';
+    out.push({ section: path.slice(0, -1).join('.'), key: path.at(-1)!, value: word, desc: '', kind, readonly: false, at: [from, i] });
+  };
+  value([], false);
+  return out;
+}
+
+/** The JSON file with these values written in place; everything else keeps its characters. */
+export function editJson(text: string, edits: { spot: FieldSpot; value: ConfigValue }[]): string {
+  return [...edits].sort((a, b) => b.spot.at![0] - a.spot.at![0])
+    .reduce((t, { spot, value }) => t.slice(0, spot.at![0]) + JSON.stringify(value) + t.slice(spot.at![1]), text);
+}
+
 /* ------------------------------------------------------------------ the form */
 
 function typed(r: Raw): { value: ConfigValue; type: ConfigField['type'] } {
@@ -176,7 +216,7 @@ function defaultValue(r: Raw, type: ConfigField['type']): ConfigValue | undefine
 export function parseForm(lang: FormLang, text: string): ParsedForm | null {
   const sections = new Map<string, ConfigSection>();
   const spots = new Map<string, FieldSpot>();
-  for (const r of lang === 'toml' ? parseToml(text) : parseIni(text)) {
+  for (const r of lang === 'json' ? parseJson(text) : lang === 'toml' ? parseToml(text) : parseIni(text)) {
     const { value, type } = typed(r);
     const field: ConfigField = { key: r.key, label: plainName(r.key), type, value };
     if (r.desc) field.help = r.desc;
@@ -189,7 +229,7 @@ export function parseForm(lang: FormLang, text: string): ParsedForm | null {
     let s = sections.get(r.section);
     if (!s) { s = { name: r.section, label: sectionName(r.section), fields: [] }; sections.set(r.section, s); }
     s.fields.push(field);
-    spots.set(fieldKey(r.section, r.key), { section: r.section, key: r.key, type, raw: r.value });
+    spots.set(fieldKey(r.section, r.key), { section: r.section, key: r.key, type, raw: r.value, ...(r.at ? { at: r.at } : {}) });
   }
   return sections.size ? { sections: [...sections.values()], spots } : null;
 }

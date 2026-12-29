@@ -5,6 +5,32 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [6.4.0](https://github.com/Carlomos7/bayle/releases/tag/v6.4.0) (2026-12-29)
+
+The release notes are `apps/desktop/release-notes/6.4.0.md`.
+
+### Added
+
+- Installs: choose which DLLs load and which start early, see the author's warnings, and use the author's profile
+  settings only when ticked. A note says when a download may be an overhaul or brings its own me3.
+- Welcome tour: the me3 on this PC, its profiles and what its `me3.toml` sets.
+- Mods: a note per mod, a button for a mod's own settings window, and a switch to open it before Play.
+- Profile settings: extra me3 launch options per profile.
+- Game folder: switch ReShade, ERSS and GPC-Upscaler off and on, keep and put back copies, add one from a download.
+- Mod Configs: `.json` files as a form; the button clash warning covers ReShade and GPC-Upscaler.
+
+### Changed
+
+- Install and Install as overhaul are two buttons; the unused setting for overhaul installs is gone.
+- The Play modes are named With mods, With mods offline and Without mods, and say whether anti-cheat is on.
+- Bayle passes its boot boost and logo choices to me3 when `me3.toml` says otherwise, or follows that file.
+
+### Fixed
+
+- DLLs of a program bundled with a mod were added to the profile as mods.
+- The welcome tour said me3 was installed when it was not, and offered a modpack import that did not exist.
+- Choosing a profile of another game remembered it for the selected game.
+
 ## [6.3.0](https://github.com/Carlomos7/bayle/releases/tag/v6.3.0) (2026-12-29)
 
 The release notes are `apps/desktop/release-notes/6.3.0.md`.

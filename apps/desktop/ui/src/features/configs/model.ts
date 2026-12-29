@@ -1,4 +1,4 @@
-import type { ConfigField, ConfigFile, ConfigFileRef } from '@/api';
+import type { ConfigField, ConfigFile, ConfigFileRef, GameTool } from '@/api';
 
 /** One mod on Mod Configs: the files with its settings, and the rest (readmes, internal files, its recipe). */
 export interface ModEntry { id: string; name: string; off: boolean; main: ConfigFileRef[]; more: ConfigFileRef[] }
@@ -28,7 +28,7 @@ export function hits(file: ConfigFile | undefined, query: string): Hit[] {
 
 /* ------------------------------------------------------------------ two mods on one button */
 
-interface Bind { modId: string; mod: string; fileId: string; section: string; field: ConfigField; pad: boolean; keys: string[] }
+interface Bind { modId: string; mod: string; fileId: string; section: string; field: ConfigField; pad: boolean; keys: string[]; /** A tool in the game folder: changed in its own menu. */ tool?: boolean }
 export interface KeyClash { a: Bind; b: Bind; keys: string }
 
 const PAD = new Set(['a', 'b', 'x', 'y', 'lb', 'rb', 'lt', 'rt', 'l1', 'r1', 'l2', 'r2', 'l3', 'r3', 'start', 'back', 'select', 'up', 'down', 'left', 'right']);
@@ -59,10 +59,15 @@ function binding(section: string, field: ConfigField, all: ConfigField[]): { pad
 const shown = (k: string) => (k.length <= 3 ? k.toUpperCase() : k.charAt(0).toUpperCase() + k.slice(1));
 
 /** Pairs of mods that answer to the same key, or to the same controller buttons. */
-export function keyClashes(mods: ModEntry[], files: Map<string, ConfigFile>): KeyClash[] {
-  const binds = mods.filter((m) => !m.off).flatMap((m) => m.main.flatMap((ref) => (files.get(ref.id)?.sections ?? []).flatMap((s) => s.fields.flatMap((field): Bind[] => {
+export function keyClashes(mods: ModEntry[], files: Map<string, ConfigFile>, tools: GameTool[] = []): KeyClash[] {
+  const ofTools = tools.filter((t) => t.on).flatMap((t) => t.binds.map((b): Bind => {
+    const parts = b.keys.split('+').filter(Boolean);
+    if (b.keys.endsWith('+')) parts.push(`${parts.pop() ?? ''}+`); // numpad+
+    return { modId: `tool:${t.key}`, mod: t.name, fileId: '', section: '', field: { key: b.name, label: b.name, type: 'string', value: b.keys }, pad: false, keys: parts, tool: true };
+  }));
+  const binds = [...ofTools, ...mods.filter((m) => !m.off).flatMap((m) => m.main.flatMap((ref) => (files.get(ref.id)?.sections ?? []).flatMap((s) => s.fields.flatMap((field): Bind[] => {
     const b = binding(s.name, field, s.fields);
     return b ? [{ modId: m.id, mod: m.name, fileId: ref.id, section: s.name, field, ...b }] : [];
-  }))));
+  }))))];
   return binds.flatMap((a, i) => binds.slice(i + 1).filter((b) => a.modId !== b.modId && a.pad === b.pad && a.keys.join('+') === b.keys.join('+')).map((b) => ({ a, b, keys: a.keys.map(shown).join(' + ') })));
 }

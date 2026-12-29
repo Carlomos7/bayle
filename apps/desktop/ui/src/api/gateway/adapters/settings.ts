@@ -29,7 +29,7 @@ export interface EngineSettings {
   theme: 'dark' | 'tarnished' | 'light' | 'system';
   effects: 'full' | 'reduced' | 'off';
   launcher_channel: 'stable' | 'beta';
-  play_update_merge: boolean; overhaul_install: boolean; play_boot_boost: boolean; play_show_logos: boolean; play_diagnostics: boolean;
+  play_update_merge: boolean; play_boot_boost: boolean; play_show_logos: boolean; play_diagnostics: boolean; play_me3_file: boolean;
   play_clear_before: boolean; play_clear_after: boolean; warn_dead_shells: boolean;
   offline_strip_overhaul: boolean; offline_start_steam: boolean; offline_skip_confirm: boolean;
   play_backup_before: boolean; play_repair_after: boolean; play_repair_after_eldenring: boolean;
@@ -46,7 +46,7 @@ type Group = 'launch' | 'saves' | 'appearance' | 'updates';
 /** Settings that map one-to-one onto an engine key (SWITCH_KEYS and the schema in modules/settings/service.py). */
 const KEYS: { [G in Group]: Record<string, keyof EngineSettings> } = {
   launch: {
-    autoRebuild: 'play_update_merge', installOverhauls: 'overhaul_install', bootBoost: 'play_boot_boost', showLogos: 'play_show_logos', diagnostics: 'play_diagnostics',
+    autoRebuild: 'play_update_merge', useMe3File: 'play_me3_file', bootBoost: 'play_boot_boost', showLogos: 'play_show_logos', diagnostics: 'play_diagnostics',
     closeLeftoversBefore: 'play_clear_before', closeLeftoversAfter: 'play_clear_after', warnLeftovers: 'warn_dead_shells',
     offlineSkipOverhaul: 'offline_strip_overhaul', offlineStartSteam: 'offline_start_steam', offlineSkipConfirm: 'offline_skip_confirm',
   },

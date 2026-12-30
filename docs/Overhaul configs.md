@@ -6,10 +6,10 @@ to recognise the mod and, optionally, how the launcher can build it itself. It n
 download. Nothing about a
 particular overhaul is in the launcher's code.
 
-The launcher ships a config for Nightreign Movement LITE (`apps/engine/src/bayle/resources/overhauls`), shown as
+The launcher ships a config for Nightreign Movement LITE (`apps/desktop/src-tauri/resources/overhauls`), shown as
 verified. To add one, choose **Merge it as an overhaul** when installing a mod, or put a file in the `overhauls` folder
 of the launcher's data folder. A config shown as "your config" is one of these. A file that does not read, or does not fit the format, is left out and the
-others still load. Editors can check a file against `apps/engine/src/bayle/data/schemas/overhaul.schema.json`.
+others still load. Editors can check a file against `apps/desktop/src-tauri/resources/schemas/overhaul.schema.json`.
 
 ```toml
 overhaul = 1                     # the version of this format

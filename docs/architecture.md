@@ -1,3 +1,5 @@
+> This describes the Python version, kept on `legacy/python-engine`. The Rust rewrite replaces it.
+
 # Architecture
 
 Bayle is two parts in one repository:

@@ -1,30 +1,25 @@
-//! Bayle's Tauri shell: the gateway (ADR 0015), the updater and the recovery screen (ADR 0016). The web view reaches the
-//! engine only through these commands; updates are the shell's and work with the engine down.
+//! Bayle's desktop app: the window, file dialogs, support logs and the signed updater (ADR 0016).
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
 mod files;
 mod ui;
 
 use std::{
-    collections::HashMap,
     path::PathBuf,
     sync::{
-        Arc, Mutex,
+        Mutex,
         atomic::{AtomicBool, Ordering},
     },
     time::Duration,
 };
 
-use bayle_gateway::{EngineCommand, Gateway};
 use files::{Shown, WindowAction};
 use serde::{Deserialize, Serialize};
-use serde_json::{Map, Value};
-use tauri::{AppHandle, Manager, RunEvent, State, ipc::Channel};
+use tauri::{AppHandle, Manager, State};
 use tauri_plugin_dialog::DialogExt;
 use tauri_plugin_opener::OpenerExt;
 use tauri_plugin_updater::{Update, UpdaterExt};
-use tokio::sync::broadcast::error::RecvError;
-use ui::{EngineStatus, Redact, UiError, UiMessage};
+use ui::UiError;
 
 const ISSUES_URL: &str = "https://github.com/Carlomos7/bayle/issues/new";
 /// Where a release's channel manifests live (`<base>/<channel>.json`, ADR 0016). Fixed, so no build setting can point a
@@ -42,14 +37,9 @@ struct Shell {
     channel: Mutex<String>,
     update_base: String,
     pending: Mutex<Option<Update>>,
-    redact: Arc<Redact>,
     /// React drew the window (app_ui_ready); until then watch_ui may show the shell's own fallback.
     ui_ready: AtomicBool,
 }
-
-/// The forwarding task of each open event channel, by channel id, so `engine_unsubscribe` can end it.
-#[derive(Default, Clone)]
-struct Subscriptions(Arc<Mutex<HashMap<u32, tauri::async_runtime::JoinHandle<()>>>>);
 
 #[derive(Serialize)]
 struct UpdateInfo {
@@ -76,86 +66,6 @@ fn app_info(app: AppHandle, shell: State<'_, Shell>) -> AppInfo {
         data_folder: shell.state_dir.to_string_lossy().into_owned(),
         platform: std::env::consts::OS,
     }
-}
-
-#[tauri::command]
-async fn engine_call(
-    gateway: State<'_, Gateway>,
-    operation: String,
-    params: Option<Map<String, Value>>,
-    epoch: Option<u64>,
-) -> Result<Value, UiError> {
-    if epoch.is_some_and(|e| e != gateway.status().generation) {
-        return Err(UiError::new(
-            "stale_epoch",
-            "That was for an engine that has since restarted.",
-        ));
-    }
-    Ok(gateway
-        .call_params(&operation, params.unwrap_or_default())
-        .await?)
-}
-
-#[tauri::command]
-fn engine_status(gateway: State<'_, Gateway>, shell: State<'_, Shell>) -> EngineStatus {
-    ui::engine_status(&gateway.status(), &shell.redact)
-}
-
-/// The current status, then every gateway event from now on, in order, on the page's channel.
-#[tauri::command]
-fn engine_subscribe(
-    gateway: State<'_, Gateway>,
-    shell: State<'_, Shell>,
-    subs: State<'_, Subscriptions>,
-    channel: Channel<UiMessage>,
-) {
-    let mut events = gateway.subscribe(); // before the status, so no change falls between them
-    let gateway = gateway.inner().clone();
-    let id = channel.id();
-    let map = subs.inner().clone();
-    let redact = shell.redact.clone();
-    let handle = tauri::async_runtime::spawn(async move {
-        let current = |gateway: &Gateway| UiMessage::Status {
-            status: ui::engine_status(&gateway.status(), &redact),
-        };
-        if channel.send(current(&gateway)).is_ok() {
-            loop {
-                let message = match events.recv().await {
-                    Ok(event) => ui::message(event, &redact),
-                    Err(RecvError::Lagged(_)) => Some(current(&gateway)),
-                    Err(RecvError::Closed) => break,
-                };
-                if message.is_some_and(|m| channel.send(m).is_err()) {
-                    break; // the page went away
-                }
-            }
-        }
-        map.0.lock().unwrap().remove(&id);
-    });
-    subs.0.lock().unwrap().insert(id, handle);
-}
-
-#[tauri::command]
-fn engine_unsubscribe(subs: State<'_, Subscriptions>, channel_id: u32) {
-    if let Some(handle) = subs.0.lock().unwrap().remove(&channel_id) {
-        handle.abort();
-    }
-}
-
-/// The recovery screen's Retry.
-#[tauri::command]
-async fn engine_restart(gateway: State<'_, Gateway>) -> Result<(), UiError> {
-    gateway.restart();
-    Ok(())
-}
-
-/// Development builds only: end the engine as a crash would. Does nothing in a release build.
-#[tauri::command]
-fn dev_kill_engine(gateway: State<'_, Gateway>) {
-    #[cfg(debug_assertions)]
-    gateway.kill_engine();
-    #[cfg(not(debug_assertions))]
-    let _ = gateway;
 }
 
 /// React calls this once it has drawn the window.
@@ -219,14 +129,10 @@ fn fallback_update(app: AppHandle) {
     tauri::async_runtime::spawn(async move {
         // the same signed path as Settings: an install restarts the app; anything else comes back here
         let said = match app_update_check(app.clone(), app.state::<Shell>()).await {
-            Ok(Some(_)) => {
-                match app_update_install(app.clone(), app.state::<Gateway>(), app.state::<Shell>())
-                    .await
-                {
-                    Ok(()) => return,
-                    Err(e) => format!("The update didn't install: {}\n\n", e.message),
-                }
-            }
+            Ok(Some(_)) => match app_update_install(app.clone(), app.state::<Shell>()).await {
+                Ok(()) => return,
+                Err(e) => format!("The update didn't install: {}\n\n", e.message),
+            },
             Ok(None) => "There is no newer version yet.\n\n".to_owned(),
             Err(e) => format!("Bayle couldn't check for updates: {}\n\n", e.message),
         };
@@ -234,7 +140,7 @@ fn fallback_update(app: AppHandle) {
     });
 }
 
-/// The recovery screen's Open logs: the engine writes its logs in the state folder.
+/// The recovery screen's Open logs: they are in the state folder.
 #[tauri::command]
 fn app_open_logs(app: AppHandle, shell: State<'_, Shell>) -> Result<(), UiError> {
     let logs = shell.state_dir.join("logs");
@@ -481,30 +387,21 @@ fn saved_channel(state: &std::path::Path, version: &str) -> String {
         })
 }
 
-/// Installs the update found by app_update_check: the engine is stopped first, then the signed installer runs (the
-/// signature is verified before anything is installed) and the app restarts on the new version.
+/// Installs the update found by app_update_check: the signed installer runs (the signature is verified before
+/// anything is installed) and the app restarts on the new version.
 #[tauri::command]
-async fn app_update_install(
-    app: AppHandle,
-    gateway: State<'_, Gateway>,
-    shell: State<'_, Shell>,
-) -> Result<(), UiError> {
+async fn app_update_install(app: AppHandle, shell: State<'_, Shell>) -> Result<(), UiError> {
     let update = shell
         .pending
         .lock()
         .unwrap()
         .take()
         .ok_or_else(|| UiError::gateway("Check for updates first."))?;
-    // download and verify first: a refused update never takes the engine down
     let bytes = update
         .download(|_, _| {}, || {})
         .await
         .map_err(update_error)?;
-    gateway.shutdown(Duration::from_secs(10)).await;
-    if let Err(e) = update.install(bytes) {
-        gateway.restart(); // nothing was installed: bring the engine back
-        return Err(update_error(e));
-    }
+    update.install(bytes).map_err(update_error)?;
     app.restart();
 }
 
@@ -538,13 +435,12 @@ fn update_error(e: tauri_plugin_updater::Error) -> UiError {
     err
 }
 
-/// The engine command and the state folder for this build.
-fn engine_setup(app: &AppHandle) -> (EngineCommand, PathBuf) {
-    let dev = app.config().identifier.ends_with(".dev");
+/// The state folder for this build. A debug build never uses the real one.
+fn state_dir(app: &AppHandle) -> PathBuf {
     let state = if cfg!(debug_assertions) {
-        std::env::var_os("BAYLE_GATEWAY_DATA")
+        std::env::var_os("BAYLE_DATA")
             .map(PathBuf::from)
-            .unwrap_or_else(|| std::env::temp_dir().join("bayle-gateway-dev"))
+            .unwrap_or_else(|| std::env::temp_dir().join("bayle-dev"))
     } else {
         // ADR 0016: the one state folder; never app_data_dir(), which roams on Windows
         let known = app.path().app_local_data_dir().ok();
@@ -552,93 +448,13 @@ fn engine_setup(app: &AppHandle) -> (EngineCommand, PathBuf) {
         state_folder(known, local, &app.config().identifier).unwrap_or_else(|| no_state_folder())
     };
     let _ = std::fs::create_dir_all(&state);
-    let mut env = vec![(
-        "BAYLE_DATA".to_owned(),
-        state.to_string_lossy().into_owned(),
-    )];
-    if dev || cfg!(debug_assertions) {
-        // a development identity sees none of the user's folders: no real saves, game data or Qt data. Paths written
-        // down earlier (copied settings, undo records) can still name them, so the engine refuses those folders too.
-        let protect: Vec<PathBuf> = ["LOCALAPPDATA", "APPDATA"]
-            .iter()
-            .filter_map(|v| std::env::var_os(v).map(PathBuf::from))
-            .collect();
-        if let Ok(joined) = std::env::join_paths(&protect) {
-            env.push((
-                "BAYLE_PROTECT".to_owned(),
-                joined.to_string_lossy().into_owned(),
-            ));
-        }
-        for (var, sub) in [
-            ("LOCALAPPDATA", "local"),
-            ("APPDATA", "roaming"),
-            ("USERPROFILE", "home"),
-            ("HOME", "home"),
-        ] {
-            let folder = state.join("sandbox").join(sub);
-            let _ = std::fs::create_dir_all(&folder);
-            env.push((var.to_owned(), folder.to_string_lossy().into_owned()));
-        }
-    }
-    let exe = if cfg!(windows) {
-        "bayle-engine.exe"
-    } else {
-        "bayle-engine"
-    };
-    // a debug build runs the source engine: target/debug/engine is a leftover of an earlier bundle and lags the code
-    let bundled = app
-        .path()
-        .resource_dir()
-        .ok()
-        .filter(|_| !cfg!(debug_assertions))
-        .map(|r| r.join("engine").join(exe));
-    let command = match bundled.filter(|p| p.is_file()) {
-        Some(program) => EngineCommand {
-            cwd: program.parent().map(PathBuf::from),
-            program,
-            args: vec!["--backend".to_owned()],
-            env,
-            handshake_timeout: Duration::from_secs(60),
-        },
-        None => {
-            // running from the source tree: the engine's own uv project
-            let engine = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../engine");
-            EngineCommand {
-                program: "uv".into(),
-                args: [
-                    "run",
-                    "--quiet",
-                    "--project",
-                    &engine.to_string_lossy(),
-                    "--extra",
-                    "api",
-                    "bayle-engine",
-                    "--backend",
-                ]
-                .map(String::from)
-                .to_vec(),
-                cwd: Some(engine),
-                env,
-                handshake_timeout: Duration::from_secs(120),
-            }
-        }
-    };
-    (command, state)
+    state
 }
 
 fn main() {
-    // a broken engine must fail quietly into the recovery screen, never as Windows' own error boxes: the engine
-    // inherits this error mode, so a damaged DLL or a crash no longer opens a modal dialog per restart
-    #[cfg(windows)]
-    unsafe {
-        use windows_sys::Win32::System::Diagnostics::Debug::{
-            SEM_FAILCRITICALERRORS, SEM_NOGPFAULTERRORBOX, SetErrorMode,
-        };
-        SetErrorMode(SEM_FAILCRITICALERRORS | SEM_NOGPFAULTERRORBOX);
-    }
-    let app = tauri::Builder::default()
-        // first, so a second start of the same identity (Bayle and Bayle Dev are separate) exits before setup starts
-        // a second engine on the same data, and brings the open window to the front instead
+    tauri::Builder::default()
+        // first, so a second start of the same identity (Bayle and Bayle Dev are separate) exits before setup
+        // touches the same data, and brings the open window to the front instead
         .plugin(tauri_plugin_single_instance::init(|app, _args, _cwd| {
             if let Some(w) = app.get_webview_window("main") {
                 let _ = w.unminimize();
@@ -650,48 +466,24 @@ fn main() {
         .plugin(tauri_plugin_opener::init())
         .plugin(tauri_plugin_updater::Builder::new().build())
         .setup(|app| {
-            let (command, state_dir) = engine_setup(app.handle());
-            let gateway = tauri::async_runtime::block_on(async { Gateway::start(command) });
-            app.manage(gateway);
+            let state_dir = state_dir(app.handle());
             let channel = saved_channel(&state_dir, &app.package_info().version.to_string());
             let update_base = if app.config().identifier.ends_with(".dev") {
                 std::env::var("BAYLE_UPDATE_BASE").unwrap_or_else(|_| DEV_UPDATE_BASE.to_owned())
             } else {
                 RELEASE_UPDATE_BASE.to_owned()
             };
-            let home = std::env::var("USERPROFILE")
-                .or_else(|_| std::env::var("HOME"))
-                .unwrap_or_default();
-            let install = app
-                .path()
-                .resource_dir()
-                .map(|p| p.to_string_lossy().into_owned())
-                .unwrap_or_default();
-            // most specific first: the install and data folders may sit under the home folder
-            let redact = Redact(vec![
-                (install, "the install folder"),
-                (state_dir.to_string_lossy().into_owned(), "the data folder"),
-                (home, "~"),
-            ]);
-            app.manage(Subscriptions::default());
             app.manage(Shell {
                 state_dir,
                 channel: Mutex::new(channel),
                 update_base,
                 pending: Mutex::new(None),
-                redact: Arc::new(redact),
                 ui_ready: AtomicBool::new(false),
             });
             watch_ui(app.handle().clone());
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![
-            engine_call,
-            engine_status,
-            engine_subscribe,
-            engine_unsubscribe,
-            engine_restart,
-            dev_kill_engine,
             app_open_logs,
             app_report_issue,
             app_open_url,
@@ -707,14 +499,8 @@ fn main() {
             app_update_install,
             app_ui_ready
         ])
-        .build(tauri::generate_context!())
+        .run(tauri::generate_context!())
         .expect("the Tauri app");
-    app.run(|handle, event| {
-        if let RunEvent::Exit = event {
-            let gateway = handle.state::<Gateway>().inner().clone();
-            tauri::async_runtime::block_on(gateway.shutdown(Duration::from_secs(5)));
-        }
-    });
 }
 
 #[cfg(test)]
